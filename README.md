@@ -23,10 +23,12 @@ Depois acesse `http://localhost:8000`. Para instalar como aplicativo, publique a
 - Mantém observações, busca e exportação CSV.
 - Separa os dados por perfil de cidade **neste navegador/dispositivo** e remove registros com mais de 90 dias.
 - Pode abrir offline depois de carregado por HTTPS/localhost; os dados ficam guardados no navegador.
+- A abertura agora apresenta uma escolha entre a área de Administrador e as cidades cadastradas. O Administrador pode criar perfis de cidade; a seleção de cidade abre a tela de entregas correspondente.
 
 ## Itens que exigem configuração para produção
 
-- A autenticação de administrador e dos usuários de cada cidade ainda é apenas uma tela/configuração local. Não existe validação de senha nem controle de acesso remoto nesta versão.
+- A senha de Administrador é apenas uma trava local de interface, salva no navegador. Como o site e o JavaScript são públicos, isso não é uma autenticação segura e não protege contra quem inspecionar ou alterar o código. Para produção, conectar a autenticação a um serviço seguro.
+- As cidades não pedem senha; o usuário escolhe o perfil da cidade na tela inicial.
 - O botão “Google Drive” ainda não sincroniza. A integração JSON escolhida exige configurar um projeto Google Cloud, habilitar Drive API, criar um OAuth Client ID e autorizar a conta `developer.farmart@gmail.com`. Depois disso, a rotina de sincronização pode ler e atualizar um arquivo JSON por cidade. Para evitar perda de alterações simultâneas, a versão de produção deve verificar a revisão do arquivo antes de gravar e apresentar conflitos.
 - Os dados atuais estão apenas no armazenamento do navegador. Faça backup JSON antes de limpar os dados do navegador ou trocar de aparelho.
 - As sugestões online usam o serviço público OpenStreetMap/Nominatim e dependem da internet. Endereços já digitados continuam sugeridos offline.
