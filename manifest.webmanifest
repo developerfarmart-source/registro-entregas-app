@@ -1,0 +1,12 @@
+{
+  "name": "Entrega | Registro de entregas",
+  "short_name": "Entrega",
+  "description": "Registro de entregas, pagamentos e tempo em rota.",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f7f9f7",
+  "theme_color": "#123b32"
+}
