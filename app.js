@@ -1,4 +1,4 @@
-const STORE='entrega-v1';
+function uppercaseTypedText(event){const field=event.target;if(!(field instanceof HTMLInputElement||field instanceof HTMLTextAreaElement)||field.disabled||field.readOnly||field.type==='password')return;if(field instanceof HTMLInputElement&&field.type!=='text'&&field.type!=='search')return;const start=field.selectionStart,end=field.selectionEnd,upper=field.value.toLocaleUpperCase('pt-BR');if(field.value!==upper){field.value=upper;if(start!==null&&end!==null)field.setSelectionRange(start,end)}}document.addEventListener('input',uppercaseTypedText,true);const STORE='entrega-v1';
 const defaults={city:'Crateús',cityUser:'crateus',drivers:[],deliveries:[],addresses:[],mapEnabled:true,mapCity:'Crateús, Ceará, Brasil'};
 let state=loadState(), viewPeriod='day', activeFilter='', activeStatFilter='';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
