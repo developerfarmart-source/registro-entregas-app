@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#123b32">
   <meta name="description" content="Registro de entregas, pagamentos e tempo em rota.">
-  <link rel="manifest" href="manifest.webmanifest?v=16">
-  <link rel="stylesheet" href="styles.css?v=16">
+  <link rel="manifest" href="manifest.webmanifest?v=17">
+  <link rel="stylesheet" href="styles.css?v=17">
   <title>Entrega • Registro de entregas</title>
+<style>.register-action{display:flex;justify-content:flex-start;margin:0 0 14px}.register-delivery-button{background:#b4232f;box-shadow:0 5px 12px #b4232f30}.register-delivery-button:hover{background:#921b25}</style>
 </head>
 <body>
   <section id="loginScreen" class="login-screen">
@@ -22,6 +23,9 @@
     <footer class="login-footer"><span>ENTREGA · REGISTRO DE ENTREGAS</span><span>Plataforma de operação</span></footer>
   </section>
 
+
+
+
   <div class="app-shell" id="appWorkspace" hidden>
     <header class="topbar">
       <a class="brand" href="#" aria-label="Início">
@@ -35,13 +39,19 @@
       </div>
     </header>
 
+
+
+
     <main>
       <section class="page-heading">
         <div>
           <p class="eyebrow">OPERAÇÃO • <span id="todayLabel"></span></p>
         </div>
-        <button class="primary-button" id="addDelivery"><span class="plus">＋</span> REGISTRAR ENTREGA</button>
+        
       </section>
+
+
+
 
       <section class="stats" aria-label="Resumo do dia">
         <article class="stat-card"><span class="stat-icon green">↗</span><div><span class="stat-label">Entregas hoje</span><strong id="statCount">0</strong></div><span class="stat-foot">registros</span></article>
@@ -52,10 +62,19 @@
         <article class="stat-card"><span class="stat-icon violet">▣</span><div><span class="stat-label">Cartão/PIX QR · em rota</span><strong id="statCardPixRoute">R$ 0,00</strong></div><span class="stat-foot">cartão + PIX QR</span></article>
       </section>
 
+
+
+
+      <div class="register-action"><button class="primary-button register-delivery-button" id="addDelivery"><span class="plus">＋</span> REGISTRAR ENTREGA</button></div>
+
+
       <section class="toolbar">
         <div class="toolbar-title"><h2>Entregas do dia</h2><span id="rowCount" class="count-pill">0</span></div>
         <div class="toolbar-tools"><label class="search-box"><span>⌕</span><input id="filterInput" placeholder="Buscar endereço ou entregador" autocomplete="off"></label><button class="icon-button" id="historyToggle" title="Mostrar histórico recente">▦</button></div>
       </section>
+
+
+
 
       <section class="table-wrap" aria-label="Lista de entregas">
         <table>
@@ -68,6 +87,9 @@
     </main>
   </div>
 
+
+
+
   <dialog id="adminDialog" class="modal admin-dialog">
     <div class="modal-head"><div><p class="eyebrow">ÁREA RESTRITA</p><h2>Administrador</h2></div><button class="close-button" data-close="adminDialog" aria-label="Sair da administração">×</button></div>
     <div class="tabs"><button class="tab active" data-tab="drivers">Entregadores</button><button class="tab" data-tab="cities">Cidades e usuários</button><button class="tab" data-tab="reports">Relatórios</button><button class="tab" data-tab="settings">Configurações</button></div>
@@ -77,7 +99,13 @@
     <div class="tab-panel" id="panel-settings"><div class="settings-block"><h3>Sugestões de endereço</h3><p>O app sugere endereços já usados nesta cidade. A busca em mapa online pode ser conectada quando houver uma chave de provedor configurada.</p><label class="toggle-line"><span>Usar sugestões online do OpenStreetMap quando houver internet</span><input id="mapToggle" type="checkbox" checked></label><label class="field-label">Cidade usada para limitar a busca<input id="mapCity" value="Crateús, Ceará, Brasil"></label></div><div class="settings-block"><h3>Sincronização em nuvem</h3><div class="cloud-box"><span class="cloud-symbol">☁</span><div><strong>Google Drive</strong><p id="driveDescription">Ainda não conectado. Os dados continuam guardados neste dispositivo.</p></div><span class="tag pending">Pendente</span></div><p class="help-text">A conexão com o Drive precisa ser configurada com OAuth e permissões da conta. Não coloque credenciais privadas diretamente neste app.</p></div><div class="settings-block"><h3>Armazenamento local</h3><p>Dados com mais de 90 dias são removidos automaticamente neste dispositivo.</p><button class="secondary-button" id="downloadBackup">⇩ Baixar backup JSON</button><label class="secondary-button file-button">Importar backup<input type="file" id="importBackup" accept="application/json"></label></div></div>
   </dialog>
 
+
+
+
   <dialog id="driverDialog" class="modal small-modal"><div class="modal-head"><div><p class="eyebrow">EQUIPE</p><h2>Novo entregador</h2></div><button class="close-button" data-close="driverDialog">×</button></div><label class="field-label">Nome do entregador<input id="newDriverName" placeholder="Digite o nome" autocomplete="name"></label><label class="toggle-line"><span>Entregador terceirizado</span><input id="driverOutsourced" type="checkbox"></label><div class="modal-actions"><button class="secondary-button" data-close="driverDialog">Cancelar</button><button class="primary-button" id="saveDriver">Salvar entregador</button></div></dialog>
+
+
+
 
   <template id="deliveryTemplate"><tr class="delivery-row">
     <td class="date-cell"><span class="date-primary"></span><span class="date-time"></span></td>
@@ -91,6 +119,4 @@
     <td><button class="note-button">＋ Observação</button></td>
     <td><button class="row-menu" title="Excluir entrega">⋯</button></td>
   </tr></template>
-  <script src="app.js?v=16"></script>
-</body>
-</html>
+  <script src="app.js?v=17"></script>
