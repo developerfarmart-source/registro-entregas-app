@@ -52,3 +52,4 @@
 @media(max-width:800px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 .table-wrap .change-info.change-prompt{color:#66766d;font-weight:700}.table-wrap .change-info.change-even{color:#2164b3;font-weight:800}.table-wrap .change-info.change-positive{color:#765000;font-weight:800}.table-wrap .change-info.change-error{color:#c33b32;font-weight:800}
+.table-wrap .change-info.change-prompt,.table-wrap .change-info.change-even,.table-wrap .change-info.change-positive{color:#258353;font-weight:800}
