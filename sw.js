@@ -1,4 +1,4 @@
-const CACHE='entrega-shell-v42';
+const CACHE='entrega-shell-v43';
 const FILES=['./','./index.html','./styles.css?v=28','./app.js?v=32','./manifest.webmanifest?v=27','/escala-5x2-atualizado/assets/farmart-logo.webp','./install-icon-transparent-192.png','./install-icon-transparent-512.png','./app-favicon.ico'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
