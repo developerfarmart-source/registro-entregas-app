@@ -73,3 +73,14 @@
 
 /* Amplia apenas o campo de endereço para a esquerda, sem alterar as demais colunas */
 .table-wrap td:nth-child(2) .address-wrap{position:relative;left:-28px;width:calc(100% + 28px);min-width:185px}
+
+/* Barra superior no mesmo verde do cabeçalho da tabela */
+.topbar{background:#0b9636;border-bottom-color:#087a2b}
+.topbar .brand{color:#fff}
+.topbar .brand small{color:#d9f1df}
+.topbar .brand-mark{background:#fff;color:#0b9636;box-shadow:none}
+.topbar .city-chip{border-color:#ffffff70;color:#fff}
+.topbar .city-chip .dot,.topbar .sync-status i{background:#baf0cc}
+.topbar .sync-status{color:#e6f5eb}
+.topbar .exit-button{background:transparent;border-color:#ffffff80;color:#fff}
+.topbar .exit-button:hover{background:#ffffff20}
