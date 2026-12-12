@@ -17,7 +17,7 @@
 .address-wrap{min-width:195px}
 .table-wrap .address-input,.table-wrap .driver-select,.table-wrap .currency-input input{height:36px;border-color:#bdcbc1;border-radius:7px;font-size:12px;color:#203329}
 .table-wrap .address-input::placeholder{color:#718177}
-.table-wrap .currency-input{height:36px;min-width:100px;border-color:#bdcbc1;color:#506157;font-size:11px}
+.table-wrap .currency-input{height:36px;min-width:100px;border-color:#bdcbc1;color:#506157;font-size:11px;background:#fff}
 .table-wrap .currency-input input{height:34px;width:68px}
 .table-wrap .payment-cell{min-width:174px}
 .table-wrap .payment-lines{gap:6px}
