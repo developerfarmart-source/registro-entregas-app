@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#123b32">
   <meta name="description" content="Registro de entregas, pagamentos e tempo em rota.">
-  <link rel="manifest" href="manifest.webmanifest?v=18">
-  <link rel="stylesheet" href="styles.css?v=18">
+  <link rel="manifest" href="manifest.webmanifest?v=17">
+  <link rel="stylesheet" href="styles.css?v=17">
   <title>Entrega • Registro de entregas</title>
-<style>.register-delivery-button{background:#b4232f;box-shadow:0 5px 12px #b4232f30}.register-delivery-button:hover{background:#921b25}</style>
+<style>.register-action{display:flex;justify-content:flex-start;margin:0 0 14px}.register-delivery-button{background:#b4232f;box-shadow:0 5px 12px #b4232f30}.register-delivery-button:hover{background:#921b25}</style>
 </head>
 <body>
   <section id="loginScreen" class="login-screen">
@@ -54,7 +54,7 @@
 
 
       <section class="stats" aria-label="Resumo do dia">
-        <article class="stat-card"><span class="stat-icon green">↗</span><div><span class="stat-label">Entregas hoje</span><strong id="statCount">0</strong></div><span class="stat-foot">registros</span></article>
+        <article class="stat-card"><span class="stat-icon green">↗</span><div><span class="stat-label">Entregas aguardando rota</span><strong id="statCount">0</strong></div><span class="stat-foot">registros</span></article>
         <article class="stat-card"><span class="stat-icon blue">◷</span><div><span class="stat-label">Entregas em rota</span><strong id="statOnRoute">0</strong></div><span class="stat-foot">agora</span></article>
         <article class="stat-card"><span class="stat-icon amber">R$</span><div><span class="stat-label">Dinheiro · aguardando rota</span><strong id="statCashWaiting">R$ 0,00</strong></div><span class="stat-foot">em dinheiro</span></article>
         <article class="stat-card"><span class="stat-icon amber">R$</span><div><span class="stat-label">Dinheiro · em rota</span><strong id="statCashRoute">R$ 0,00</strong></div><span class="stat-foot">em dinheiro</span></article>
@@ -65,11 +65,11 @@
 
 
 
-      
+      <div class="register-action"><button class="primary-button register-delivery-button" id="addDelivery"><span class="plus">＋</span> REGISTRAR ENTREGA</button></div>
 
 
       <section class="toolbar">
-        <div class="toolbar-title"><button class="primary-button register-delivery-button" id="addDelivery"><span class="plus">＋</span> REGISTRAR ENTREGA</button><h2>Entregas do dia</h2><span id="rowCount" class="count-pill">0</span></div>
+        <div class="toolbar-title"><h2>Entregas do dia</h2><span id="rowCount" class="count-pill">0</span></div>
         <div class="toolbar-tools"><label class="search-box"><span>⌕</span><input id="filterInput" placeholder="Buscar endereço ou entregador" autocomplete="off"></label><button class="icon-button" id="historyToggle" title="Mostrar histórico recente">▦</button></div>
       </section>
 
@@ -119,4 +119,4 @@
     <td><button class="note-button">＋ Observação</button></td>
     <td><button class="row-menu" title="Excluir entrega">⋯</button></td>
   </tr></template>
-  <script src="app.js?v=18"></script>
+  <script src="app.js?v=17"></script>
