@@ -280,3 +280,15 @@
 /* Margens consistentes e paginação limpa do relatório impresso */
 @page{size:A4 landscape;margin:12mm}
 @media print{#deliveryReportPreviewDialog[open]{position:static!important;inset:auto!important;display:block!important;width:auto!important;max-width:none!important;height:auto!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important}.report-preview-modal{width:auto!important;max-height:none!important;overflow:visible!important;padding:0!important}.report-preview-content{padding:0!important}.report-driver-section{break-inside:auto!important;page-break-inside:auto!important}.report-driver-heading{break-after:avoid-page;page-break-after:avoid}.report-delivery-item{break-inside:avoid-page;page-break-inside:avoid}}
+
+
+/* Verde do cabeçalho aplicado às janelas internas e menus */
+.modal-head,.report-preview-actions{background:#0b9636;border-bottom-color:#087a2b;color:#fff}
+.modal-head h2,.report-preview-actions h2{color:#fff!important}
+.modal-head .eyebrow,.message-dialog .modal-head .eyebrow{color:#d8f1df!important}
+.modal-head .close-button{background:#ffffff1f;border-color:#ffffff66;color:#fff}
+.modal .primary-button{background:#0b9636;box-shadow:0 5px 12px #0b963630}
+.modal .primary-button:hover{background:#087a2b}
+.tab.active{color:#0b9636;border-color:#0b9636}
+.driver-menu-option:hover,.driver-menu-option.selected{background:#0b9636;color:#fff}
+.driver-menu-add:hover{background:#e8f5eb;color:#087a2b}
