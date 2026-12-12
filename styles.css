@@ -117,3 +117,17 @@
 .suggestion-location:hover,.suggestion-location.active{background:#f4f7f6}
 .suggestion-title{font-size:14px;font-weight:650;line-height:1.25;color:#202522}
 .suggestion-subtitle{font-size:12px;line-height:1.3;color:#727b78}
+
+
+/* Mensagens com a identidade visual do Registro de Entregas */
+.message-dialog{width:min(440px,calc(100vw - 28px));max-width:calc(100vw - 28px);padding:0;border:1px solid #dce7df;border-radius:16px;box-shadow:0 24px 70px #10291d40}
+.message-dialog .modal-head{padding:20px 22px 15px;background:#f4faf5;border-bottom:1px solid #e3ede5}
+.message-dialog .modal-head .eyebrow{color:#25834d}
+.message-body{padding:18px 22px 4px}
+.message-body>p{margin:0;color:#26372d;font:500 14px/1.55 'DM Sans',sans-serif;white-space:pre-line;overflow-wrap:anywhere}
+.message-body .field-label{display:grid;gap:8px;margin:14px 0 4px;color:#26372d;font-size:12px;font-weight:700}
+.message-body textarea{width:100%;min-height:100px;resize:vertical;border:1px solid #cbd8ce;border-radius:9px;padding:10px 12px;background:#fff;color:#17231d;font:14px/1.45 'DM Sans',sans-serif;outline:0}
+.message-body textarea:focus{border-color:#4b9c6f;box-shadow:0 0 0 3px #4b9c6f20}
+.message-actions{display:flex;justify-content:flex-end;gap:10px;padding:17px 22px 21px}
+.message-actions button{min-width:92px}
+@media(max-width:520px){.message-dialog{width:calc(100vw - 24px);max-width:calc(100vw - 24px)}.message-dialog .modal-head{padding:18px 18px 13px}.message-body{padding:16px 18px 3px}.message-actions{padding:15px 18px 18px}}
