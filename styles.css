@@ -266,3 +266,5 @@
 .table-wrap td:nth-child(2) .address-wrap{width:100%;min-width:0}
 
 .date-cell{text-align:center}
+
+.driver-select-wrap{display:flex;align-items:center;gap:5px;width:100%;min-width:0}.driver-select-wrap .driver-select{flex:1 1 auto;width:100%;min-width:0}.driver-select-trash{flex:0 0 30px;width:30px;height:36px;display:inline-grid;place-items:center;padding:0;border:1px solid #e7c7c7;border-radius:7px;background:#fff;color:#a33;cursor:pointer;font-size:14px}.driver-select-trash[hidden]{display:none!important}.driver-select-trash:disabled{opacity:.45;cursor:default}
