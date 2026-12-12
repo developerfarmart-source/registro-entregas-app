@@ -180,3 +180,6 @@
 
 /* Ajuste intermediário no tamanho dos rótulos dos cartões */
 .stat-label{font-size:11px}
+
+/* Tamanho intermediário dos rótulos dos cartões de resumo */
+.stats .stat-label{font-size:11px!important}
