@@ -274,3 +274,5 @@
 .table-wrap td:nth-child(6),.table-wrap td:nth-child(7){padding-left:1px;padding-right:1px}.table-wrap .time-action,.table-wrap .time-stamp.registered-time,.table-wrap .arrival-stamp.registered-time{display:inline-flex;width:108px;min-width:108px;max-width:108px;height:36px;box-sizing:border-box;align-items:center;justify-content:center;white-space:nowrap}
 
 .table-wrap .time-stamp.registered-time,.table-wrap .arrival-stamp.registered-time{font-size:12px}
+
+.stat-filter-button{box-shadow:0 2px 7px rgba(18,59,50,.09)}
