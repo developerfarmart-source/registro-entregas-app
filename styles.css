@@ -6,8 +6,8 @@
 /* Larger, higher-contrast delivery register controls */
 .table-wrap{border-color:#bdccc1;border-radius:12px;box-shadow:0 7px 20px #1837290c}
 .table-wrap table{min-width:1420px}
-.table-wrap thead{background:#e8f0ea}
-.table-wrap th{height:46px;padding-right:13px;padding-left:13px;font-size:10px;letter-spacing:.65px;color:#405449;font-weight:800;border-bottom:1px solid #bfcec3}
+.table-wrap thead{background:#0b9636}
+.table-wrap th{height:46px;padding-right:13px;padding-left:13px;font-size:10px;letter-spacing:.65px;color:#fff;font-weight:800;border-bottom:1px solid #087a2b}
 .table-wrap tbody tr:nth-child(even){background:#f7faf8}
 .table-wrap tbody tr:hover{background:#edf5ef}
 .table-wrap td{padding:13px 9px;font-size:12px;color:#26372d;border-top:1px solid #d8e2da;min-width:96px}
