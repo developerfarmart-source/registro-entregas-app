@@ -183,3 +183,6 @@
 
 /* Tamanho intermediário dos rótulos dos cartões de resumo */
 .stats .stat-label{font-size:11px!important}
+
+/* Evita que os rótulos e complementos dos cartões quebrem dentro da linha */
+.stat-label span,.stat-foot{white-space:nowrap}
