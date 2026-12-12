@@ -53,3 +53,20 @@
 
 .table-wrap .change-info.change-prompt{color:#66766d;font-weight:700}.table-wrap .change-info.change-even{color:#2164b3;font-weight:800}.table-wrap .change-info.change-positive{color:#765000;font-weight:800}.table-wrap .change-info.change-error{color:#c33b32;font-weight:800}
 .table-wrap .change-info.change-prompt,.table-wrap .change-info.change-even,.table-wrap .change-info.change-positive{color:#258353;font-weight:800}
+
+
+/* Sugestões de endereço no estilo de busca de mapas */
+.address-wrap .suggestions{min-width:260px;max-width:min(360px,88vw);max-height:300px;border-radius:12px;box-shadow:0 8px 24px #17242024;overflow-y:auto}
+.address-wrap .suggestion-location{position:relative;display:grid;grid-template-columns:30px minmax(0,1fr);column-gap:10px;align-items:start;padding:12px 14px 10px;border-bottom:1px solid #edf0ee;font-size:14px;white-space:normal}
+.address-wrap .suggestion-location:hover,.address-wrap .suggestion-location.active{background:#f4f7f6}
+.suggestion-pin{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#eff2f2;color:#657472;font-size:18px;line-height:1}
+.suggestion-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+.suggestion-title{font-size:14px;font-weight:650;line-height:1.25;color:#202522}
+.suggestion-subtitle{font-size:12px;line-height:1.3;color:#727b78}
+.suggestion-title mark,.suggestion-subtitle mark{background:transparent;color:inherit;font-weight:750}
+.suggestion-add-number{grid-column:2;justify-self:start;margin:8px 0 0;border:0;border-radius:22px;padding:8px 13px;background:#d9f1f2;color:#12616a;font:600 12px 'DM Sans',sans-serif;cursor:pointer}
+.suggestion-add-number:hover{background:#c5e9eb}
+.suggestion-number-entry{grid-column:2;display:flex;gap:6px;margin-top:8px}
+.suggestion-number-entry input{width:92px;height:30px;border:1px solid #cbd6d2;border-radius:7px;padding:0 9px;font:12px 'DM Sans',sans-serif;outline:0}
+.suggestion-number-entry input:focus{border-color:#4d9aa0;box-shadow:0 0 0 2px #4d9aa01c}
+.suggestion-number-entry button{border:0;border-radius:7px;padding:0 12px;background:#176c72;color:#fff;font:600 12px 'DM Sans',sans-serif;cursor:pointer}
