@@ -54,12 +54,12 @@
 
 
       <section class="stats" aria-label="Resumo do dia">
-        <article class="stat-card"><span class="stat-icon blue">◷</span><div><span class="stat-label">Entregas aguardando rota</span><strong id="statCount">0</strong></div><span class="stat-foot">registros</span></article>
-        <article class="stat-card"><span class="stat-icon green">↗</span><div><span class="stat-label">Entregas em rota</span><strong id="statOnRoute">0</strong></div><span class="stat-foot">agora</span></article>
-        <article class="stat-card"><span class="stat-icon amber">R$</span><div><span class="stat-label">Dinheiro · aguardando rota</span><strong id="statCashWaiting">R$ 0,00</strong></div><span class="stat-foot">em dinheiro</span></article>
-        <article class="stat-card"><span class="stat-icon amber">R$</span><div><span class="stat-label">Dinheiro · em rota</span><strong id="statCashRoute">R$ 0,00</strong></div><span class="stat-foot">em dinheiro</span></article>
-        <article class="stat-card"><span class="stat-icon violet">▣</span><div><span class="stat-label">Cartão/PIX QR · aguardando rota</span><strong id="statCardPixWaiting">R$ 0,00</strong></div><span class="stat-foot">cartão + PIX QR</span></article>
-        <article class="stat-card"><span class="stat-icon violet">▣</span><div><span class="stat-label">Cartão/PIX QR · em rota</span><strong id="statCardPixRoute">R$ 0,00</strong></div><span class="stat-foot">cartão + PIX QR</span></article>
+        <button type="button" class="stat-card stat-filter-button" aria-pressed="false"><span class="stat-icon blue">◷</span><div><span class="stat-label">Entregas aguardando rota</span><strong id="statCount">0</strong></div><span class="stat-foot">registros</span></button>
+        <button type="button" class="stat-card stat-filter-button" aria-pressed="false"><span class="stat-icon green">↗</span><div><span class="stat-label">Entregas em rota</span><strong id="statOnRoute">0</strong></div><span class="stat-foot">agora</span></button>
+        <button type="button" class="stat-card stat-filter-button" aria-pressed="false"><span class="stat-icon amber">R$</span><div><span class="stat-label">Dinheiro · aguardando rota</span><strong id="statCashWaiting">R$ 0,00</strong></div><span class="stat-foot">em dinheiro</span></button>
+        <button type="button" class="stat-card stat-filter-button" aria-pressed="false"><span class="stat-icon amber">R$</span><div><span class="stat-label">Dinheiro · em rota</span><strong id="statCashRoute">R$ 0,00</strong></div><span class="stat-foot">em dinheiro</span></button>
+        <button type="button" class="stat-card stat-filter-button" aria-pressed="false"><span class="stat-icon violet">▣</span><div><span class="stat-label">Cartão/PIX QR · aguardando rota</span><strong id="statCardPixWaiting">R$ 0,00</strong></div><span class="stat-foot">cartão + PIX QR</span></button>
+        <button type="button" class="stat-card stat-filter-button" aria-pressed="false"><span class="stat-icon violet">▣</span><div><span class="stat-label">Cartão/PIX QR · em rota</span><strong id="statCardPixRoute">R$ 0,00</strong></div><span class="stat-foot">cartão + PIX QR</span></button>
       </section>
 
 
@@ -119,6 +119,6 @@
     <td><button class="note-button">＋ Observação</button></td>
     <td><button class="row-menu" title="Excluir entrega">⋯</button></td>
   </tr></template>
-  <script src="app.js?v=37"></script><dialog id="messageDialog" class="modal small-modal message-dialog" aria-labelledby="messageTitle"><div class="modal-head"><div><p class="eyebrow">REGISTRO DE ENTREGAS</p><h2 id="messageTitle">Aviso</h2></div><button class="close-button" id="messageClose" type="button" aria-label="Fechar mensagem">×</button></div><div class="message-body"><p id="messageText"></p><label class="field-label" id="messageInputWrap" hidden>Observação<textarea id="messageInput" rows="4" placeholder="Digite sua observação"></textarea></label></div><div class="message-actions"><button class="secondary-button" id="messageCancel" type="button">Cancelar</button><button class="primary-button" id="messageConfirm" type="button">Entendi</button></div></dialog>
+  <script src="app.js?v=38"></script><dialog id="messageDialog" class="modal small-modal message-dialog" aria-labelledby="messageTitle"><div class="modal-head"><div><p class="eyebrow">REGISTRO DE ENTREGAS</p><h2 id="messageTitle">Aviso</h2></div><button class="close-button" id="messageClose" type="button" aria-label="Fechar mensagem">×</button></div><div class="message-body"><p id="messageText"></p><label class="field-label" id="messageInputWrap" hidden>Observação<textarea id="messageInput" rows="4" placeholder="Digite sua observação"></textarea></label></div><div class="message-actions"><button class="secondary-button" id="messageCancel" type="button">Cancelar</button><button class="primary-button" id="messageConfirm" type="button">Entendi</button></div></dialog>
 </body>
 </html>
