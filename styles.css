@@ -205,3 +205,7 @@
 
 /* Padroniza o espaço dos controles de saída e chegada em todos os status */
 .table-wrap .time-action,.table-wrap .time-stamp.registered-time,.table-wrap .arrival-stamp.registered-time{display:inline-flex;width:100%;min-width:0;height:36px;box-sizing:border-box;align-items:center;justify-content:center;white-space:nowrap}
+
+
+/* Horários registrados substituem os botões de ação */
+.table-wrap .time-action[hidden],.table-wrap .time-stamp[hidden],.table-wrap .arrival-stamp[hidden]{display:none!important}
