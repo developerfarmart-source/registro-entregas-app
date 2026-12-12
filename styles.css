@@ -103,3 +103,9 @@
 .table-wrap .date-primary{color:#111!important}
 .table-wrap .address-input,.table-wrap .driver-select,.table-wrap .currency-input input,.table-wrap .payment-line select,.table-wrap .payment-line input{color:#111!important}
 .table-wrap .currency-input{color:#111!important}
+
+
+
+/* Sugestões flutuantes acima da tabela, sem corte pelo scroll horizontal */
+.address-wrap .suggestions{position:fixed;z-index:2147483647;max-width:calc(100vw - 20px);max-height:min(82vh,520px);overflow-y:auto;overscroll-behavior:contain;box-shadow:0 12px 32px #17242040}
+.address-wrap .suggestions.show{display:block}
