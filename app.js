@@ -19,7 +19,7 @@ function inputMoney(v){return Number(v||0).toLocaleString('pt-BR',{minimumFracti
 function formatCurrencyInput(input){const digits=input.value.replace(/\D/g,'');const cents=digits?Number(digits):0;input.value=(cents/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});input.setSelectionRange(input.value.length,input.value.length)}
 function attachCurrencyMask(input){input.inputMode='numeric';input.addEventListener('focus',()=>input.select());input.addEventListener('input',()=>formatCurrencyInput(input))}
 function localDate(d){return new Date(d).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})}
-function localTime(d){return d?new Date(d).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):''}
+function localTime(d){return d?new Date(d).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}):''}
 function todayKey(d=new Date()){return new Date(d).toLocaleDateString('en-CA')}
 function deliveryTotal(x){return x.payments.reduce((a,p)=>a+num(p.value),0)}
 function render(){ $('#cityName').textContent=state.city; $('#configCity').value=state.city; $('#cityUser').value=state.cityUser; $('#mapCity').value=state.mapCity; $('#mapToggle').checked=state.mapEnabled; const profiles=profileList();const cp=$('#cityProfile');cp.innerHTML='';[{user:state.cityUser,city:state.city},...profiles.filter(p=>p.user!==state.cityUser)].forEach(p=>{const o=document.createElement('option');o.value=p.user;o.textContent=`${p.city} · ${p.user}`;cp.append(o)});cp.value=state.cityUser; $('#todayLabel').textContent=new Intl.DateTimeFormat('pt-BR',{weekday:'long',day:'2-digit',month:'long'}).format(new Date());
