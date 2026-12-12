@@ -169,3 +169,10 @@
 
 /* Contador de entregas no verde do cabeçalho */
 .count-pill{background:#0b9636}
+
+
+/* Rótulos dos cartões em duas linhas, com maior contraste e leitura */
+.stat-label{display:flex;flex-direction:column;gap:2px;min-height:0;margin-bottom:6px;color:#111;font-size:12px;font-weight:700;line-height:1.25}
+.stat-label span{display:block}
+.stat-card strong{color:#111}
+@media(max-width:800px){.stat-label{font-size:11px}}
