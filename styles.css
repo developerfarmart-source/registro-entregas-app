@@ -242,3 +242,14 @@
 .table-wrap .payment-line .change-for{flex:0 0 96px}
 .table-wrap .payment-line .remove-pay{flex:0 0 28px}
 @media(max-width:900px){.table-wrap .payment-line{gap:4px}.table-wrap .payment-line select{flex-basis:100px}.table-wrap .payment-line .payment-amount,.table-wrap .payment-line .change-for{flex-basis:88px}.table-wrap .payment-line .change-info{flex-basis:82px}.table-wrap .payment-line .remove-pay{flex-basis:26px}}
+
+/* Ajuste fino: mantém os controles dentro da coluna de pagamento */
+.table-wrap .payment-cell{width:323px;min-width:323px}
+.table-wrap .payment-line{gap:3px}
+.table-wrap .payment-line select{width:90px;min-width:90px;max-width:90px;flex:0 0 90px}
+.table-wrap .payment-line .payment-amount{width:72px;min-width:72px;max-width:72px;flex:0 0 72px}
+.table-wrap .payment-line .change-info{width:70px;min-width:70px;max-width:70px;flex:0 0 70px;font-size:9px;white-space:nowrap}
+.table-wrap .payment-line .change-for{width:72px;min-width:72px;max-width:72px;flex:0 0 72px}
+.table-wrap .payment-line .remove-pay{width:28px;min-width:28px;max-width:28px;flex:0 0 28px}
+.table-wrap .currency-input{width:120px;min-width:120px}
+@media(max-width:900px){.table-wrap .payment-cell{width:290px;min-width:290px}.table-wrap .payment-line{gap:2px}.table-wrap .payment-line select{width:86px;min-width:86px;max-width:86px;flex-basis:86px}.table-wrap .payment-line .payment-amount{width:66px;min-width:66px;max-width:66px;flex-basis:66px}.table-wrap .payment-line .change-info{width:58px;min-width:58px;max-width:58px;flex-basis:58px;font-size:8px}.table-wrap .payment-line .change-for{width:66px;min-width:66px;max-width:66px;flex-basis:66px}.table-wrap .payment-line .remove-pay{width:26px;min-width:26px;max-width:26px;flex-basis:26px}}
