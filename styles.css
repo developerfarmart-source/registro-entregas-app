@@ -201,3 +201,7 @@
 /* Centraliza a maquininha no centro do quadrado do ícone */
 .stats .stat-card:has(#statCardPixWaiting) .stat-icon,.stats .stat-card:has(#statCardPixRoute) .stat-icon{position:relative}
 .stats .stat-card:has(#statCardPixWaiting) .stat-icon::before,.stats .stat-card:has(#statCardPixRoute) .stat-icon::before{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+
+
+/* Padroniza o espaço dos controles de saída e chegada em todos os status */
+.table-wrap .time-action,.table-wrap .time-stamp.registered-time,.table-wrap .arrival-stamp.registered-time{display:inline-flex;width:100%;min-width:0;height:36px;box-sizing:border-box;align-items:center;justify-content:center;white-space:nowrap}
