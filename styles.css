@@ -135,3 +135,11 @@
 
 /* Preserva o atributo hidden dentro do corpo do modal */
 .message-body .field-label[hidden],.message-actions button[hidden]{display:none!important}
+
+
+/* Quadros de resumo clicáveis para filtrar entregas */
+.stat-filter-button{font-family:inherit;color:inherit;text-align:left;cursor:pointer;appearance:none;transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease,background .15s ease}
+.stat-filter-button:hover{transform:translateY(-1px);border-color:#9bc9a9;box-shadow:0 7px 18px #18372912}
+.stat-filter-button:focus-visible{outline:3px solid #0b9636;outline-offset:3px}
+.stat-filter-button.selected{border-color:#0b9636;background:#f2faf4;box-shadow:0 0 0 2px #0b9636,0 7px 18px #18372910}
+.stat-filter-button.selected .stat-label{color:#176b35}
