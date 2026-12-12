@@ -186,3 +186,8 @@
 
 /* Evita que os rótulos e complementos dos cartões quebrem dentro da linha */
 .stat-label span,.stat-foot{white-space:nowrap}
+
+
+/* Ícones de dinheiro em verde e entregas em rota em amarelo */
+.stats .stat-card:nth-child(2) .stat-icon{background:#fff4e2;color:#c98b21}
+.stats .stat-card:nth-child(3) .stat-icon,.stats .stat-card:nth-child(4) .stat-icon{background:#e9f5ee;color:#22865b}
