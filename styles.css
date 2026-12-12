@@ -131,3 +131,7 @@
 .message-actions{display:flex;justify-content:flex-end;gap:10px;padding:17px 22px 21px}
 .message-actions button{min-width:92px}
 @media(max-width:520px){.message-dialog{width:calc(100vw - 24px);max-width:calc(100vw - 24px)}.message-dialog .modal-head{padding:18px 18px 13px}.message-body{padding:16px 18px 3px}.message-actions{padding:15px 18px 18px}}
+
+
+/* Preserva o atributo hidden dentro do corpo do modal */
+.message-body .field-label[hidden],.message-actions button[hidden]{display:none!important}
