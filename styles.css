@@ -84,3 +84,15 @@
 .topbar .sync-status{color:#e6f5eb}
 .topbar .exit-button{background:transparent;border-color:#ffffff80;color:#fff}
 .topbar .exit-button:hover{background:#ffffff20}
+
+/* Marca FarmArt e identificação do sistema */
+.brand-logo{position:relative;display:block;flex:0 0 130px;width:130px;height:36px;overflow:hidden}
+.brand-logo img{position:absolute;width:100%;height:auto;left:0;top:50%;transform:translateY(-50%)}
+.brand-copy{display:flex;flex-direction:column;min-width:0}
+.topbar .brand .brand-copy strong{font-size:15px;white-space:nowrap;letter-spacing:.2px}
+.topbar .brand .brand-copy small{color:#d9f1df;letter-spacing:0;font-size:9px;margin-top:4px}
+.login-brand{gap:11px}
+.login-brand .brand-logo{flex-basis:130px;background:#0b9636;border-radius:6px}
+.login-brand .brand-copy strong{font:800 17px Manrope;color:#1a2b22;white-space:nowrap}
+.login-brand .brand-copy small{display:block;font-size:9px;letter-spacing:0;color:#8a9891;margin-top:3px}
+@media(max-width:800px){.topbar .brand-logo{flex-basis:96px;width:96px;height:28px}.topbar .brand .brand-copy strong{font-size:12px}.topbar .brand .brand-copy small{font-size:8px}}
