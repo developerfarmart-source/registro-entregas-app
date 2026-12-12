@@ -18,6 +18,7 @@ Depois acesse `http://localhost:8000`. Para instalar como aplicativo, publique a
 - Guarda data e hora local do computador.
 - Sugere endereços já registrados nesta cidade. Com internet, a busca também consulta o OpenStreetMap/Nominatim usando o nome da cidade configurado.
 - Registra o valor da entrega, até dois meios de pagamento e o troco solicitado.
+- Os campos de moeda começam em `0,00` e inserem os centavos automaticamente enquanto os algarismos são digitados.
 - Permite selecionar entregadores cadastrados e incluir entregadores terceirizados.
 - Registra saída e chegada e atualiza a cor/tempo da rota.
 - Mantém observações, busca e exportação CSV.
