@@ -264,3 +264,5 @@
 .table-wrap th:nth-child(2),.table-wrap td:nth-child(2){width:19%;padding-left:3px;padding-right:3px}
 .table-wrap th:nth-child(3),.table-wrap td:nth-child(3){width:8%;padding-left:3px;padding-right:3px}
 .table-wrap td:nth-child(2) .address-wrap{width:100%;min-width:0}
+
+.date-cell{text-align:center}
