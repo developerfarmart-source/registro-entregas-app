@@ -209,3 +209,10 @@
 
 /* Horários registrados substituem os botões de ação */
 .table-wrap .time-action[hidden],.table-wrap .time-stamp[hidden],.table-wrap .arrival-stamp[hidden]{display:none!important}
+
+
+/* Controles para cadastro e exclusão de terceirizados */
+.driver-add-outsourced{display:block;width:100%;margin-top:8px;padding:11px 13px;border:1px dashed #86b99a;border-radius:8px;background:#f3faf5;color:#176b35;font:700 11px "DM Sans",sans-serif;text-align:left;cursor:pointer}
+.driver-add-outsourced:hover{background:#e7f4eb;border-color:#0b9636}
+.driver-remove.trash{display:grid;place-items:center;width:30px;height:30px;padding:0;border:1px solid #f1d6d3;border-radius:7px;background:#fff7f6;color:#b4232f;font-size:14px;cursor:pointer}
+.driver-remove.trash:hover{background:#fde9e7}
