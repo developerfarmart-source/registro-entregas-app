@@ -176,3 +176,7 @@
 .stat-label span{display:block}
 .stat-card strong{color:#111}
 @media(max-width:800px){.stat-label{font-size:11px}}
+
+
+/* Ajuste intermediário no tamanho dos rótulos dos cartões */
+.stat-label{font-size:11px}
