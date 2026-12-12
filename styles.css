@@ -276,3 +276,7 @@
 .table-wrap .time-stamp.registered-time,.table-wrap .arrival-stamp.registered-time{font-size:12px}
 
 .stat-filter-button{box-shadow:0 2px 7px rgba(18,59,50,.09)}
+
+/* Margens consistentes e paginação limpa do relatório impresso */
+@page{size:A4 landscape;margin:12mm}
+@media print{#deliveryReportPreviewDialog[open]{position:static!important;inset:auto!important;display:block!important;width:auto!important;max-width:none!important;height:auto!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important}.report-preview-modal{width:auto!important;max-height:none!important;overflow:visible!important;padding:0!important}.report-preview-content{padding:0!important}.report-driver-section{break-inside:auto!important;page-break-inside:auto!important}.report-driver-heading{break-after:avoid-page;page-break-after:avoid}.report-delivery-item{break-inside:avoid-page;page-break-inside:avoid}}
