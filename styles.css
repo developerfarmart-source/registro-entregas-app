@@ -70,3 +70,19 @@
 .suggestion-number-entry input{width:92px;height:30px;border:1px solid #cbd6d2;border-radius:7px;padding:0 9px;font:12px 'DM Sans',sans-serif;outline:0}
 .suggestion-number-entry input:focus{border-color:#4d9aa0;box-shadow:0 0 0 2px #4d9aa01c}
 .suggestion-number-entry button{border:0;border-radius:7px;padding:0 12px;background:#176c72;color:#fff;font:600 12px 'DM Sans',sans-serif;cursor:pointer}
+
+/* Mais largura para o endereço e menos espaço antes dele */
+.table-wrap table{table-layout:fixed;min-width:1492px}
+.table-wrap th:nth-child(1),.table-wrap td:nth-child(1){width:78px;min-width:78px}
+.table-wrap th:nth-child(2),.table-wrap td:nth-child(2){width:350px;min-width:350px}
+.table-wrap th:nth-child(3),.table-wrap td:nth-child(3){width:100px;min-width:100px}
+.table-wrap th:nth-child(4),.table-wrap td:nth-child(4){width:260px;min-width:260px}
+.table-wrap th:nth-child(5),.table-wrap td:nth-child(5){width:140px;min-width:140px}
+.table-wrap th:nth-child(6),.table-wrap td:nth-child(6){width:130px;min-width:130px}
+.table-wrap th:nth-child(7),.table-wrap td:nth-child(7){width:138px;min-width:138px}
+.table-wrap th:nth-child(8),.table-wrap td:nth-child(8){width:140px;min-width:140px}
+.table-wrap th:nth-child(9),.table-wrap td:nth-child(9){width:120px;min-width:120px}
+.table-wrap th:nth-child(10),.table-wrap td:nth-child(10){width:36px;min-width:36px}
+.table-wrap td:first-child{padding-right:3px}
+.table-wrap td:nth-child(2){padding-left:4px;padding-right:6px}
+.table-wrap .address-wrap{width:100%;min-width:0}
