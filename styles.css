@@ -28,11 +28,13 @@
 .table-wrap .change-info{font-size:10px;color:#765000;font-weight:700}
 .table-wrap .add-payment{font-size:10px;color:#175d3d;font-weight:700}
 .table-wrap .driver-select{width:122px;color:#26372d}
-.table-wrap .time-action{height:34px;padding:0 9px;border:1px solid #b5d0bd;border-radius:6px;background:#e4f1e8;color:#155a37;font-size:9px;font-weight:800}
-.table-wrap .time-action.arrival{border-color:#bfd0e2;background:#e7eff8;color:#315a85}
-.table-wrap .time-action:disabled{opacity:1;background:#edf3ee;color:#4b6252;border-color:#cbd8ce}
-.table-wrap .time-action.arrival:disabled{background:#edf2f8;color:#486280;border-color:#cbd7e5}
+.table-wrap .time-action{height:34px;padding:0 9px;border:1px solid #bfd0e2;border-radius:6px;background:#e7eff8;color:#315a85;font-size:9px;font-weight:800}
+.table-wrap .time-action.arrival{border-color:#d6c6f0;background:#f0eafe;color:#704fae}
+.table-wrap .time-action:disabled{opacity:1;background:#f0eafe;color:#704fae;border-color:#d6c6f0}
 .table-wrap .time-stamp{padding-top:5px;font-size:10px;color:#526257}
+.table-wrap .time-stamp.registered-time{display:inline-flex;align-items:center;justify-content:center;min-width:94px;height:34px;padding:0 9px;border:1px solid #bfd0e2;border-radius:6px;background:#e7eff8;color:#315a85;font-size:11px;font-weight:800;box-sizing:border-box}
+.table-wrap .arrival-stamp.registered-time{min-width:112px;border-color:#d6c6f0;background:#f0eafe;color:#704fae}
+.table-wrap .time-stamp[hidden]{display:none}
 .table-wrap .duration-badge{padding:6px 10px;font-size:10px;font-weight:800}
 .table-wrap .duration-badge.green{background:#d9f0df;color:#145d34}
 .table-wrap .duration-badge.blue{background:#dceafb;color:#244f85}
