@@ -1,7 +1,7 @@
 const STORE='entrega-v1';
 const defaults={city:'Crateús',cityUser:'crateus',drivers:[],deliveries:[],addresses:[],mapEnabled:true,mapCity:'Crateús, Ceará, Brasil'};
 let state=loadState(), showHistory=false, activeFilter='';
-const $=s=>document.querySelector(s), $=s=>[...document.querySelectorAll(s)];
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const ACTIVE_SESSION_KEY='entrega-active-session';
 function saveActiveSession(type,cityUser=state.cityUser){localStorage.setItem(ACTIVE_SESSION_KEY,JSON.stringify({type,cityUser}))}
 function clearActiveSession(){localStorage.removeItem(ACTIVE_SESSION_KEY)}
