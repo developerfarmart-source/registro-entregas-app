@@ -27,7 +27,7 @@ function isInSelectedPeriod(timestamp,range){const date=new Date(timestamp);retu
 function periodViewLabel(){return viewPeriod==='week'?'Entregas da semana':viewPeriod==='month'?'Entregas do mês':'Entregas do dia'}
 function matchesStatFilter(d,key){const waiting=!d.departure,onRoute=!!d.departure&&!d.arrival,hasMethod=methods=>d.payments.some(p=>methods.includes(p.method));switch(key){case 'waiting':return waiting;case 'route':return onRoute;case 'cash-waiting':return waiting&&hasMethod(['Dinheiro']);case 'cash-route':return onRoute&&hasMethod(['Dinheiro']);case 'cardpix-waiting':return waiting&&hasMethod(['Cartão','Pix QR code']);case 'cardpix-route':return onRoute&&hasMethod(['Cartão','Pix QR code']);default:return true}}
 function updateDriverSummary(){const box=$('#driverSummary');if(!box)return;const query=normalizeSearch(activeFilter);if(query.length<2){box.hidden=true;box.replaceChildren();return}const matches=state.drivers.filter(driver=>{const name=normalizeSearch(driver.name);return name.startsWith(query)||name.includes(' '+query)});if(matches.length!==1){box.hidden=true;box.replaceChildren();return}const driver=matches[0],range=selectedPeriodRange(),deliveries=state.deliveries.filter(d=>d.driverId===driver.id&&!!d.departure&&!d.arrival&&isInSelectedPeriod(d.createdAt,range)&&(!activeStatFilter||matchesStatFilter(d,activeStatFilter))),cash=deliveries.reduce((sum,d)=>sum+d.payments.filter(p=>p.method==='Dinheiro').reduce((part,p)=>part+num(p.changeFor),0),0),vouchers=deliveries.flatMap(d=>d.payments.filter(p=>['Cartão','Pix QR code'].includes(p.method)&&num(p.value)>0)),voucherTotal=vouchers.reduce((sum,p)=>sum+num(p.value),0);const cashInfo=cash>0?'<span>Dinheiro a entregar: <strong>'+money(cash)+'</strong></span>':'',voucherInfo=vouchers.length?'<span>Comprovantes Cartão/PIX QR: <strong>'+vouchers.length+'</strong> · Soma: <strong>'+money(voucherTotal)+'</strong></span>':'';box.innerHTML='<span class="driver-summary-name">'+escapeHtml(driver.name)+'</span>'+cashInfo+voucherInfo;box.hidden=false} function render(){ $('#cityName').textContent=state.city; $('#configCity').value=state.city; $('#cityUser').value=state.cityUser; $('#mapCity').value=state.mapCity; $('#mapToggle').checked=state.mapEnabled; const profiles=profileList();const cp=$('#cityProfile');cp.innerHTML='';[{user:state.cityUser,city:state.city},...profiles.filter(p=>p.user!==state.cityUser)].forEach(p=>{const o=document.createElement('option');o.value=p.user;o.textContent=`${p.city} · ${p.user}`;cp.append(o)});cp.value=state.cityUser; $('#todayLabel').textContent=new Intl.DateTimeFormat('pt-BR',{weekday:'long',day:'2-digit',month:'long'}).format(new Date());$('#deliveryPeriodLabel').textContent=periodViewLabel();
- $$('.stat-filter-button').forEach(button=>{const selected=button.dataset.statFilter===activeStatFilter;button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected))});const tbody=$('#deliveryRows');$$('.delivery-row').forEach(closeAddressSuggestions);tbody.innerHTML=''; const range=selectedPeriodRange(); const items=[...state.deliveries].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).filter(d=>isInSelectedPeriod(d.createdAt,range)).filter(d=>!activeStatFilter||matchesStatFilter(d,activeStatFilter)).filter(d=>!activeFilter||`${d.address} ${driverLabel(d.driverId)}`.toLowerCase().includes(activeFilter));
+ $( '.stat-filter-button').forEach(button=>{const selected=button.dataset.statFilter===activeStatFilter;button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected))});const tbody=$('#deliveryRows');$$('.delivery-row').forEach(closeAddressSuggestions);tbody.innerHTML=''; const range=selectedPeriodRange(); const items=[...state.deliveries].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).filter(d=>isInSelectedPeriod(d.createdAt,range)).filter(d=>!activeStatFilter||matchesStatFilter(d,activeStatFilter)).filter(d=>!activeFilter||`${d.address} ${driverLabel(d.driverId)}`.toLowerCase().includes(activeFilter));
  items.forEach(d=>tbody.append(renderRow(d))); $('#rowCount').textContent=items.length; $('#emptyState').style.display=items.length?'none':'block'; renderDrivers(); updateStats();updateDriverSummary();
 }
 function driverLabel(id){return state.drivers.find(x=>x.id===id)?.name||''}
@@ -44,6 +44,21 @@ function renderLogin(){const box=$('#cityChoices'),profiles=profileList();if(!pr
 function enterCity(user){persist();state=loadState(user);saveActiveSession('city',user);$('#loginScreen').hidden=true;$('#appWorkspace').hidden=false;render();setConnectivity()}
 async function passwordHash(value){const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value));return [...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 function appMessage(options){return new Promise(resolve=>{const kind=options.kind||'alert',dialog=$('#messageDialog'),title=$('#messageTitle'),text=$('#messageText'),inputWrap=$('#messageInputWrap'),input=$('#messageInput'),cancel=$('#messageCancel'),confirm=$('#messageConfirm'),close=$('#messageClose');if(!dialog){resolve(kind==='prompt'?null:kind==='confirm'?false:true);return}let settled=false;const finish=value=>{if(settled)return;settled=true;dialog.close();resolve(value)};title.textContent=options.title||({alert:'Aviso',confirm:'Confirmação',prompt:'Observação'}[kind]);text.textContent=String(options.message||'');inputWrap.hidden=kind!=='prompt';input.value=options.value||'';cancel.hidden=kind==='alert';cancel.textContent=options.cancelLabel||'Cancelar';confirm.textContent=options.confirmLabel||(kind==='alert'?'Entendi':kind==='prompt'?'Salvar':'Confirmar');close.onclick=()=>finish(kind==='alert'?true:kind==='confirm'?false:null);cancel.onclick=()=>finish(kind==='confirm'?false:null);confirm.onclick=()=>finish(kind==='prompt'?input.value:true);dialog.oncancel=event=>{event.preventDefault();finish(kind==='alert'?true:kind==='confirm'?false:null)};input.onkeydown=event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();confirm.click()}};dialog.showModal();(kind==='prompt'?input:confirm).focus()})}
 function appAlert(message,title){return appMessage({kind:'alert',title:title||'Aviso',message:String(message)})}
 function appConfirm(message,title){return appMessage({kind:'confirm',title:title||'Confirmar',message:String(message)})}
@@ -53,7 +68,7 @@ function addDelivery(){const d={id:crypto.randomUUID(),createdAt:new Date().toIS
 function getDelivery(row){return state.deliveries.find(d=>d.id===row.dataset.id)}
 function saveInput(row){const d=getDelivery(row);if(!d)return;d.address=row.querySelector('.address-input').value.trim();d.deliveryValue=num(row.querySelector('.delivery-value').value);if(d.payments.length===0&&d.deliveryValue>0){d.payments.push({method:'Dinheiro',value:d.deliveryValue,changeFor:0,autoDeliveryValue:true});paintPayments(row,d)}else if(d.payments.length===1&&(d.payments[0].autoDeliveryValue||d.payments[0].value===0)&&d.deliveryValue>0){d.payments[0].value=d.deliveryValue;d.payments[0].autoDeliveryValue=true;paintPayments(row,d)}updatePaymentTotalWarning(row,d);persist()}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-const statFilterKeys=['waiting','route','cash-waiting','cash-route','cardpix-waiting','cardpix-route'];$('.stat-filter-button').forEach((button,index)=>{button.dataset.statFilter=statFilterKeys[index];button.addEventListener('click',()=>{activeStatFilter=activeStatFilter===button.dataset.statFilter?'':button.dataset.statFilter;render()})});
+const statFilterKeys=['waiting','route','cash-waiting','cash-route','cardpix-waiting','cardpix-route'];$$('.stat-filter-button').forEach((button,index)=>{button.dataset.statFilter=statFilterKeys[index];button.addEventListener('click',()=>{activeStatFilter=activeStatFilter===button.dataset.statFilter?'':button.dataset.statFilter;render()})});
 const routeStatusCard=$('#statOnRoute')?.closest('.stat-filter-button');let routeStatusTimer=null;let routeStatusPanel=null;if(routeStatusCard){routeStatusPanel=document.createElement('div');routeStatusPanel.id='routeDriverStatus';routeStatusPanel.className='route-driver-status';routeStatusPanel.setAttribute('role','status');routeStatusPanel.hidden=true;document.body.append(routeStatusPanel);const hideRouteStatus=()=>{clearTimeout(routeStatusTimer);routeStatusPanel.hidden=true};const showRouteStatus=()=>{clearTimeout(routeStatusTimer);routeStatusTimer=setTimeout(()=>{const range=selectedPeriodRange(),counts=new Map();state.deliveries.filter(d=>d.departure&&!d.arrival&&isInSelectedPeriod(d.createdAt,range)).forEach(d=>counts.set(d.driverId,(counts.get(d.driverId)||0)+1));const drivers=state.drivers.slice().sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));routeStatusPanel.innerHTML='<strong>Entregas em rota por entregador</strong>'+(drivers.length?'<ul>'+drivers.map(driver=>{const count=counts.get(driver.id)||0;return '<li><span>'+escapeHtml(driver.name)+'</span><b>'+count+' '+(count===1?'entrega':'entregas')+'</b></li>'}).join('')+'</ul>':'<p>Nenhum entregador cadastrado.</p>');routeStatusPanel.hidden=false;const rect=routeStatusCard.getBoundingClientRect(),width=Math.min(300,window.innerWidth-24),left=Math.max(12,Math.min(rect.left,window.innerWidth-width-12));routeStatusPanel.style.width=width+'px';routeStatusPanel.style.left=left+'px';const height=routeStatusPanel.offsetHeight,below=rect.bottom+8,top=below+height<=window.innerHeight-12?below:Math.max(12,rect.top-height-8);routeStatusPanel.style.top=top+'px'},1000)};routeStatusCard.addEventListener('mouseenter',showRouteStatus);routeStatusCard.addEventListener('mouseleave',hideRouteStatus);routeStatusCard.addEventListener('focus',showRouteStatus);routeStatusCard.addEventListener('blur',hideRouteStatus);window.addEventListener('resize',hideRouteStatus)}
 $('#addDelivery').onclick=addDelivery;
 $('#deliveryRows').addEventListener('input',e=>{const row=e.target.closest('tr');if(!row)return;const d=getDelivery(row);if(e.target.matches('.address-input')){d.address=e.target.value;persist();showAddressSuggestions(row,e.target.value)}if(e.target.matches('.delivery-value')){formatCurrencyInput(e.target);d.deliveryValue=num(e.target.value);if(d.payments.length===0&&d.deliveryValue>0){d.payments.push({method:'Dinheiro',value:d.deliveryValue,changeFor:0,autoDeliveryValue:true});paintPayments(row,d)}else if(d.payments.length===1&&(d.payments[0].autoDeliveryValue||d.payments[0].value===0)){d.payments[0].value=d.deliveryValue;d.payments[0].autoDeliveryValue=true;const pay=row.querySelector('.payment-amount');if(pay)pay.value=inputMoney(d.deliveryValue);if(d.payments[0].method==='Dinheiro'&&(d.payments[0].autoChangeFor||num(d.payments[0].changeFor)===0)){d.payments[0].changeFor=d.deliveryValue;d.payments[0].autoChangeFor=true;const received=row.querySelector('.change-for');if(received)received.value=inputMoney(d.payments[0].changeFor)}updateChangeInfo(row.querySelector('.payment-line'),d.payments[0])}updatePaymentTotalWarning(row,d);persist()} });
@@ -61,6 +76,21 @@ $('#deliveryRows').addEventListener('change',e=>{const row=e.target.closest('tr'
 $('#deliveryRows').addEventListener('focusout',e=>{if(e.target.matches('.address-input')){const row=e.target.closest('tr');if(row){saveInput(row);setTimeout(()=>{const box=getAddressSuggestionBox(row);if(!box.contains(document.activeElement))closeAddressSuggestions(row)},220)}}if(e.target.matches('.delivery-value'))e.target.value=inputMoney(num(e.target.value))});
 $('#deliveryRows').addEventListener('click',async e=>{const row=e.target.closest('tr');if(!row)return;const d=getDelivery(row);if(e.target.matches('.add-payment')){if(d.payments.length>=2){await appAlert('É possível registrar até dois meios de pagamento nesta entrega.');return}d.payments.forEach(p=>p.autoDeliveryValue=false);d.payments.push({method:'Pix pago',value:Math.max(0,d.deliveryValue-d.payments.reduce((a,p)=>a+num(p.value),0)),changeFor:0,autoDeliveryValue:false});paintPayments(row,d);persist()}if(e.target.matches('.departure')){if(!d.driverId){await appAlert('Selecione um entregador antes de registrar a saída.');return}if(!d.payments.length||d.payments.some(p=>num(p.value)<=0)){await appAlert('Preencha o valor de todas as opções de pagamento antes de registrar a saída.');return}const deliveryCents=Math.round(num(d.deliveryValue)*100),paymentCents=Math.round(d.payments.reduce((sum,p)=>sum+num(p.value),0)*100);if(paymentCents!==deliveryCents){const difference=deliveryCents-paymentCents;await appAlert(`Não é possível registrar a saída: a soma dos pagamentos não corresponde ao valor da entrega. Entrega: ${money(deliveryCents/100)} · Pagamentos: ${money(paymentCents/100)} · ${difference>0?`faltam ${money(difference/100)}`:`excedem em ${money(-difference/100)}`}.`);return}d.departure=new Date().toISOString();stampRow(row,d);persist()}if(e.target.matches('.arrival')){d.arrival=new Date().toISOString();stampRow(row,d);persist()}if(e.target.matches('.note-button')){const v=await appPrompt('Observação da entrega:',d.note||'','Observação da entrega');if(v!==null){d.note=v;e.target.textContent=v?`✎ ${v.slice(0,18)}${v.length>18?'…':''}`:'＋ Observação';e.target.title=v;persist()}}if(e.target.matches('.row-menu')){if(await appConfirm('Excluir este registro de entrega?')){state.deliveries=state.deliveries.filter(x=>x.id!==d.id);persist();render()}}});
 const geoTimers=new WeakMap(),geoRequests=new WeakMap(),geoCache=new Map();function normalizeSearch(value){return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 function getAddressSuggestionBox(row){return row._suggestionBox||(row._suggestionBox=row.querySelector('.suggestions'))}
 function positionAddressSuggestions(row){const box=getAddressSuggestionBox(row),input=row.querySelector('.address-input');if(!box||!input||!row.isConnected)return;const r=input.getBoundingClientRect(),vw=window.innerWidth,vh=window.innerHeight,width=Math.min(Math.max(320,r.width),vw-20),maxHeight=Math.max(120,Math.min(520,vh-24));box.style.position='fixed';box.style.zIndex='2147483647';box.style.width=width+'px';box.style.maxHeight=maxHeight+'px';const height=Math.min(box.scrollHeight||240,maxHeight),below=vh-r.bottom-12,above=r.top-12,placeAbove=below<height&&above>below,top=placeAbove?Math.max(12,r.top-height-6):Math.min(vh-height-12,r.bottom+6);box.style.left=Math.max(10,Math.min(r.left,vw-width-10))+'px';box.style.top=Math.max(10,top)+'px'}
@@ -95,4 +125,32 @@ renderLogin();render();setConnectivity();restoreActiveSession();
 setInterval(()=>{$$('.delivery-row').forEach(row=>{const d=getDelivery(row);if(d?.departure&&!d.arrival)stampRow(row,d)});updateStats()},15000);
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 const installButton=$('#installApp');let installPromptEvent=null;const standaloneMode=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;if(installButton&&!standaloneMode){installButton.hidden=false;window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPromptEvent=event;installButton.hidden=false});window.addEventListener('appinstalled',()=>{installPromptEvent=null;installButton.hidden=true});installButton.addEventListener('click',async()=>{if(!installPromptEvent){await appAlert('Para instalar pelo Chrome, abra o menu ⋮ e escolha “Instalar página como app” ou “Instalar Registro de Entregas”.');return}installPromptEvent.prompt();await installPromptEvent.userChoice;installPromptEvent=null})}
+
+
+
+
+
+
+
+
+
+
+
+
+$$('.stat-filter-button').forEach$$('.stat-filter-button').forEach
