@@ -258,3 +258,9 @@
 .table-wrap .currency-input{display:flex;align-items:center;gap:4px;width:100%;min-width:0;max-width:100%;box-sizing:border-box}
 .table-wrap .currency-input>span{flex:0 0 auto}
 .table-wrap .currency-input input{display:block;flex:1 1 0;width:0;min-width:0;max-width:100%;height:100%;box-sizing:border-box}
+
+/* Libera mais largura para o endereço reduzindo espaços das colunas vizinhas */
+.table-wrap th:nth-child(1),.table-wrap td:nth-child(1){width:5%;padding-left:10px;padding-right:2px}
+.table-wrap th:nth-child(2),.table-wrap td:nth-child(2){width:19%;padding-left:3px;padding-right:3px}
+.table-wrap th:nth-child(3),.table-wrap td:nth-child(3){width:8%;padding-left:3px;padding-right:3px}
+.table-wrap td:nth-child(2) .address-wrap{width:100%;min-width:0}
