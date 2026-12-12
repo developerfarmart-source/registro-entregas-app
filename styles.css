@@ -96,3 +96,10 @@
 .login-brand .brand-copy strong{font:800 17px Manrope;color:#1a2b22;white-space:nowrap}
 .login-brand .brand-copy small{display:block;font-size:9px;letter-spacing:0;color:#8a9891;margin-top:3px}
 @media(max-width:800px){.topbar .brand-logo{flex-basis:96px;width:96px;height:28px}.topbar .brand .brand-copy strong{font-size:12px}.topbar .brand .brand-copy small{font-size:8px}}
+
+
+/* Texto dos campos do registro com contraste mais forte */
+.table-wrap td{color:#111!important}
+.table-wrap .date-primary{color:#111!important}
+.table-wrap .address-input,.table-wrap .driver-select,.table-wrap .currency-input input,.table-wrap .payment-line select,.table-wrap .payment-line input{color:#111!important}
+.table-wrap .currency-input{color:#111!important}
