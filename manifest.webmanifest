@@ -1,6 +1,6 @@
 {
-  "name": "Entrega | Registro de entregas",
-  "short_name": "Entrega",
+  "name": "REGISTRO DE ENTREGAS",
+  "short_name": "Registro",
   "description": "Registro de entregas, pagamentos e tempo em rota.",
   "lang": "pt-BR",
   "start_url": "./",
