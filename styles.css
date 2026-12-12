@@ -112,7 +112,7 @@
 
 
 /* Mantém os cartões de sugestão estilizados quando flutuam fora da tabela */
-.suggestions{background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px #17242040;overflow-y:auto;overscroll-behavior:contain}
+.address-hover-tooltip{position:fixed;z-index:2147483647;max-width:min(520px,calc(100vw - 24px));padding:9px 12px;border:1px solid #cbd8d0;border-radius:8px;background:#fff;color:#17221c;box-shadow:0 8px 22px #17242033;font:13px/1.45 Arial,sans-serif;overflow-wrap:anywhere;pointer-events:none}.suggestions{background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px #17242040;overflow-y:auto;overscroll-behavior:contain}
 .suggestion-location{position:relative;display:grid;grid-template-columns:30px minmax(0,1fr);column-gap:10px;align-items:start;padding:12px 14px 10px;border-bottom:1px solid #edf0ee;font-size:14px;white-space:normal}
 .suggestion-location:hover,.suggestion-location.active{background:#f4f7f6}
 .suggestion-title{font-size:14px;font-weight:650;line-height:1.25;color:#202522}
