@@ -292,3 +292,10 @@
 .tab.active{color:#0b9636;border-color:#0b9636}
 .driver-menu-option:hover,.driver-menu-option.selected{background:#0b9636;color:#fff}
 .driver-menu-add:hover{background:#e8f5eb;color:#087a2b}
+
+
+/* Corrige contraste do aviso e centraliza textos dos botões */
+.message-dialog .modal-head{background:#0b9636!important;border-bottom-color:#087a2b!important}
+.message-dialog .modal-head h2{color:#fff!important}
+.message-dialog .modal-head .eyebrow{color:#d8f1df!important}
+.modal .primary-button{justify-content:center;text-align:center}
