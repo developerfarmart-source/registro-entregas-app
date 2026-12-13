@@ -1,0 +1,176 @@
+const driveScope = 'https://www.googleapis.com/auth/drive.appdata';
+const driveRoot = 'https://www.googleapis.com/drive/v3';
+const driveClientKey = 'entrega-drive-client-id';
+const backupKind = 'registro-entregas-backup-v1';
+const driveStatus = document.getElementById('driveBackupStatus');
+const driveClient = document.getElementById('driveClientId');
+const driveUpload = document.getElementById('driveUpload');
+const driveRestore = document.getElementById('driveRestore');
+const driveAdmin = document.getElementById('adminDialog');
+let identityLoaded;
+
+driveClient.value = localStorage.getItem(driveClientKey) || '';
+
+function loadDriveIdentity() {
+  if (window.google?.accounts?.oauth2) return Promise.resolve();
+  if (!identityLoaded) {
+    identityLoaded = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'https://accounts.google.com/gsi/client';
+      script.onload = resolve;
+      script.onerror = () => reject(new Error('Não foi possível carregar o acesso ao Google.'));
+      document.head.append(script);
+    }).catch(error => {
+      identityLoaded = undefined;
+      throw error;
+    });
+  }
+  return identityLoaded;
+}
+
+function requestDriveToken(clientId) {
+  return new Promise((resolve, reject) => {
+    const client = google.accounts.oauth2.initTokenClient({
+      client_id: clientId,
+      scope: driveScope,
+      include_granted_scopes: false,
+      callback: response => {
+        if (!response.access_token || !google.accounts.oauth2.hasGrantedAllScopes(response, driveScope)) {
+          reject(new Error('A conta Google não autorizou o acesso ao backup.'));
+          return;
+        }
+        resolve(response.access_token);
+      },
+      error_callback: () => reject(new Error('A janela de acesso ao Google foi fechada ou bloqueada.'))
+    });
+    client.requestAccessToken({prompt:'select_account'});
+  });
+}
+
+async function driveFetch(url, token, options = {}) {
+  const response = await fetch(url, {
+    ...options,
+    headers: {...options.headers, Authorization:'Bearer '+token}
+  });
+  if (!response.ok) throw new Error('Não foi possível acessar o backup no Google Drive (HTTP '+response.status+').');
+  return response.json();
+}
+
+function buildDriveBackup() {
+  const users = new Set([defaults.cityUser,...profileList().map(profile => profile.user)]);
+  return {kind:backupKind,createdAt:new Date().toISOString(),profiles:[...users].map(user => loadState(user))};
+}
+
+function restoreDriveProfiles(backup) {
+  if (backup?.kind !== backupKind || !Array.isArray(backup.profiles) || !backup.profiles.length) {
+    throw new Error('O arquivo encontrado não é um backup válido do Registro de Entregas.');
+  }
+  const profileIndex = new Map(profileList().map(profile => [profile.user,profile]));
+  const writes = new Map();
+  for (const profile of backup.profiles) {
+    if (!profile || typeof profile.city !== 'string' || !profile.city.trim() ||
+        typeof profile.cityUser !== 'string' || !/^[a-z0-9_-]+$/.test(profile.cityUser) ||
+        !Array.isArray(profile.deliveries) || !Array.isArray(profile.drivers) ||
+        !profile.deliveries.every(delivery => delivery && typeof delivery.id === 'string' && Array.isArray(delivery.payments)) ||
+        !profile.drivers.every(driver => driver && typeof driver.id === 'string' && typeof driver.name === 'string')) {
+      throw new Error('O backup contém um perfil inválido.');
+    }
+    const key = STORE+':'+profile.cityUser;
+    if (writes.has(key)) throw new Error('O backup contém perfis duplicados.');
+    writes.set(key, JSON.stringify({...defaults,...profile}));
+    profileIndex.set(profile.cityUser,{user:profile.cityUser,city:profile.city});
+  }
+  writes.set(STORE+':profiles',JSON.stringify([...profileIndex.values()]));
+  const previous = new Map([...writes.keys()].map(key => [key,localStorage.getItem(key)]));
+  const committed = [];
+  try {
+    for (const [key,value] of writes) {
+      localStorage.setItem(key,value);
+      committed.push(key);
+    }
+  } catch {
+    for (const key of committed.reverse()) {
+      const value = previous.get(key);
+      if (value === null) localStorage.removeItem(key);
+      else localStorage.setItem(key,value);
+    }
+    throw new Error('Não foi possível restaurar o backup no armazenamento deste navegador.');
+  }
+  state = loadState(state.cityUser);
+  render();
+  renderLogin();
+}
+
+async function saveBackupToDrive(token) {
+  if (!driveAdmin.open) return;
+  const backup = buildDriveBackup();
+  const metadata = {name:'registro-entregas-'+backup.createdAt+'.json',parents:['appDataFolder'],mimeType:'application/json',appProperties:{kind:backupKind}};
+  const boundary = 'entrega_'+crypto.randomUUID();
+  const body = '--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(metadata)+
+    '\r\n--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(backup)+'\r\n--'+boundary+'--\r\n';
+  await driveFetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',token,{
+    method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body
+  });
+  driveStatus.textContent = 'Backup salvo no Google Drive ('+backup.profiles.length+' perfis).';
+}
+
+async function restoreBackupFromDrive(token) {
+  const query = new URLSearchParams({
+    spaces:'appDataFolder',
+    q:"trashed = false and appProperties has { key='kind' and value='"+backupKind+"' }",
+    orderBy:'createdTime desc',
+    pageSize:'1',
+    fields:'files(id,createdTime)'
+  });
+  const {files} = await driveFetch(driveRoot+'/files?'+query,token);
+  if (!files?.length) throw new Error('Esta conta Google ainda não tem um backup do app.');
+  const [file] = files;
+  const backup = await driveFetch(driveRoot+'/files/'+encodeURIComponent(file.id)+'?alt=media',token);
+  if (!driveAdmin.open) return;
+  const date = new Date(file.createdTime).toLocaleString('pt-BR');
+  if (!await appConfirm('Restaurar o backup de '+date+'? As entregas, os entregadores e as configurações das cidades incluídas serão substituídos pelos dados do backup.', 'Restaurar backup')) {
+    driveStatus.textContent = 'Restauração cancelada.';
+    return;
+  }
+  if (!driveAdmin.open) return;
+  restoreDriveProfiles(backup);
+  driveStatus.textContent = 'Backup restaurado neste navegador.';
+}
+
+function prepareDriveAccess() {
+  if (navigator.onLine && driveClient.value.trim()) loadDriveIdentity().catch(() => {});
+}
+driveClient.addEventListener('change',prepareDriveAccess);
+document.querySelector('[data-tab="settings"]').addEventListener('click',prepareDriveAccess);
+
+async function runDriveOperation(operation) {
+  const clientId = driveClient.value.trim();
+  if (!/^[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/.test(clientId)) {
+    driveStatus.textContent = 'Informe o ID de cliente OAuth do tipo Aplicativo da Web.';
+    driveClient.focus();
+    return;
+  }
+  if (!navigator.onLine) {
+    driveStatus.textContent = 'Conecte-se à internet para acessar o Google Drive.';
+    return;
+  }
+  driveUpload.disabled = driveRestore.disabled = true;
+  try {
+    localStorage.setItem(driveClientKey,clientId);
+    if (!window.google?.accounts?.oauth2) {
+      await loadDriveIdentity();
+      driveStatus.textContent = 'Acesso ao Google pronto. Clique novamente para escolher a conta.';
+      return;
+    }
+    driveStatus.textContent = 'Aguardando autorização da conta Google…';
+    const token = await requestDriveToken(clientId);
+    await operation(token);
+  } catch (error) {
+    driveStatus.textContent = error.message || 'O Google Drive está indisponível.';
+  } finally {
+    driveUpload.disabled = driveRestore.disabled = false;
+  }
+}
+
+driveUpload.onclick = () => runDriveOperation(saveBackupToDrive);
+driveRestore.onclick = () => runDriveOperation(restoreBackupFromDrive);
