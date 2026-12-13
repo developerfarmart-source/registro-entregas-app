@@ -1,1 +1,46 @@
-const CACHE='entrega-shell-v167'; const FILES=['./','./index.html','./styles.css?v=86','./app.js?v=90','./drive-backup.js?v=6','./drive-sync.js?v=1','./manifest.webmanifest?v=28','/escala-5x2-atualizado/assets/farmart-logo.webp','./install-icon-transparent-192.png','./install-icon-transparent-512.png','./app-favicon.ico']; self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)).then(()=>self.skipWaiting()))); self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))); self.addEventListener('fetch',event=>{const url=new URL(event.request.url);if(url.origin!==location.origin)return;event.respondWith(caches.match(event.request).then(cached=>cached||fetch(event.request).then(res=>{if(event.request.method==='GET'&&res.ok){const clone=res.clone();caches.open(CACHE).then(cache=>cache.put(event.request,clone))}return res}).catch(()=>caches.match('./index.html'))))});
+const CACHE_PREFIX = 'entrega-shell-';
+const CACHE = CACHE_PREFIX+'v168';
+const FILES = [
+  './', './index.html', './styles.css?v=86', './app.js?v=90',
+  './drive-backup.js?v=6', './drive-sync.js?v=1', './manifest.webmanifest?v=28',
+  '/escala-5x2-atualizado/assets/farmart-logo.webp',
+  './install-icon-transparent-192.png', './install-icon-transparent-512.png',
+  './app-favicon.ico'
+];
+
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll(FILES.map(path => new Request(path,{cache:'reload'})));
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE)
+      .map(key => caches.delete(key)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', event => {
+  const {request} = event;
+  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    if (request.mode === 'navigate') {
+      try {
+        const fresh = await fetch(request,{cache:'no-cache'});
+        if (fresh.ok) return fresh;
+      } catch {}
+      return await cache.match('./index.html') || Response.error();
+    }
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    const response = await fetch(request);
+    if (response.ok) await cache.put(request,response.clone());
+    return response;
+  })());
+});
