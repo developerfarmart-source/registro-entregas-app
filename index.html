@@ -8,7 +8,7 @@
   <link rel="icon" href="app-favicon.ico" sizes="any">
   <link rel="apple-touch-icon" href="install-icon-transparent-192.png">
   <link rel="manifest" href="manifest.webmanifest?v=28">
-    <link rel="stylesheet" href="styles.css?v=73">
+    <link rel="stylesheet" href="styles.css?v=74">
   <title>Registro de Entregas</title>
 <style>.toolbar-title{white-space:nowrap}.page-heading .eyebrow{font-size:11px;color:#000}.topbar .brand-copy{flex-direction:row;align-items:center;gap:14px}.topbar .brand .brand-copy small{margin-top:0}@media(max-width:800px){.topbar .brand-copy{gap:6px}.topbar .brand .brand-copy small{font-size:7px}}.register-delivery-button{background:#b4232f;box-shadow:0 5px 12px #b4232f30}.register-delivery-button:hover{background:#921b25} .install-button{border:0;border-radius:8px;background:#fff;color:#176b35;padding:9px 12px;font:700 11px "DM Sans",sans-serif;cursor:pointer;box-shadow:0 2px 8px #0b532722}.install-button:hover{background:#eaf5ee}@media(max-width:700px){.install-button{padding:8px;font-size:10px}}
 </style>
@@ -17,7 +17,7 @@
   <section id="loginScreen" class="login-screen">
     <div class="login-brand"><span class="brand-logo"><img src="/escala-5x2-atualizado/assets/farmart-logo.webp" alt="FarmArt"></span><span class="brand-copy"><strong>Registro de Entregas</strong><small>Desenvolvido por Gefferson Resende</small></span></div>
     <div class="login-layout">
-      <div class="login-welcome"><p class="eyebrow">ACESSO AO SISTEMA</p><h1>Bem-vindo ao<br><span>Registro de entregas.</span></h1><p>Entre na área administrativa ou escolha a cidade para abrir o registro de entregas.</p><img class="login-favicon" src="app-favicon.ico" width="48" height="48" alt=""></div>
+      <div class="login-welcome"><p class="eyebrow">ACESSO AO SISTEMA</p><h1>Bem-vindo ao<br><span>Registro de entregas.</span></h1><p>Entre na área administrativa ou escolha a cidade para abrir o registro de entregas.</p><img class="login-favicon" src="install-icon-transparent-192.png" width="144" height="144" alt=""></div>
       <div class="login-options">
         <section class="login-card admin-access"><div class="login-card-icon">♙</div><div><h2>Administrador</h2><p>Cadastre cidades e entregadores. Consulte relatórios e estatísticas.</p></div><button id="showAdminLogin" class="secondary-button">Entrar como administrador <span>→</span></button><div id="adminLogin" class="admin-login" hidden><label class="field-label" id="adminPassLabel">Senha do administrador<input type="password" id="adminPassword" autocomplete="current-password" placeholder="Digite sua senha"></label><label class="field-label" id="confirmPassLabel" hidden>Confirme a senha<input type="password" id="confirmAdminPassword" autocomplete="new-password" placeholder="Digite novamente"></label><p id="adminLoginHint" class="login-hint"></p><button id="submitAdminLogin" class="primary-button">Continuar</button><button id="resetAdminPassword" class="secondary-button" type="button" hidden style="width:100%;justify-content:center;margin-top:8px">Redefinir senha</button></div></section>
         <section class="login-card city-access"><div class="city-card-heading"><div><h2>Acessar uma cidade</h2><p>Escolha a cidade para registrar entregas.</p></div><span class="city-card-icon">⌖</span></div><div id="cityChoices" class="city-choices"></div><p class="city-login-note">Os registros e entregadores de cada cidade ficam separados.</p></section>

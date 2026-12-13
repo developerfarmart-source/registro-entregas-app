@@ -322,4 +322,5 @@
 .login-welcome h1 span,
 .login-welcome > p:not(.eyebrow) { color: #fff; }
 .login-footer { border-top-color: #ffffff66; }
-.login-favicon { display: block; flex: none; margin-top: 22px; }
+.login-welcome { align-items: center; text-align: center; }
+.login-favicon { display: block; flex: none; margin-top: 22px; object-fit: contain; }
