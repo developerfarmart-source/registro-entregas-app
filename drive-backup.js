@@ -205,6 +205,7 @@ async function enterWithDrive(button, status, restore) {
     } catch (error) {
       driveReconnectStatus.textContent = error.message || 'Não foi possível ativar a sincronização.';
     }
+    startAutomaticBackup(token, restore);
     if (!loginScreen.hidden) {
       picker.open = true;
       picker.querySelector('summary').focus();
@@ -276,6 +277,13 @@ async function runAutomaticBackup() {
   }
 }
 
+function startAutomaticBackup(token, restored = false) {
+  autoToken = token;
+  if (restored) lastBackupProfiles = JSON.stringify(buildDriveBackup().profiles);
+  driveAuto.textContent = 'Desativar backup automático';
+  driveStatus.textContent = 'Backup automático ativo. O app verifica alterações a cada minuto.';
+}
+
 function stopAutomaticBackup(message) {
   autoToken = undefined;
   lastBackupProfiles = undefined;
@@ -290,8 +298,7 @@ driveAuto.onclick = () => {
   }
   runDriveOperation(async token => {
     if (!driveAdmin.open) return;
-    autoToken = token;
-    driveAuto.textContent = 'Desativar backup automático';
+    startAutomaticBackup(token);
     await runAutomaticBackup();
   });
 };
