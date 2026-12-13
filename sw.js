@@ -1,12 +1,13 @@
 const CACHE_PREFIX = 'entrega-shell-';
-const CACHE = CACHE_PREFIX+'v175';
+const CACHE = CACHE_PREFIX+'v176';
 const FILES = [
   './', './index.html', './styles.css?v=88', './app.js?v=93',
-  './drive-backup.js?v=10', './drive-sync.js?v=5', './manifest.webmanifest?v=28',
+  './drive-backup.js?v=11', './drive-sync.js?v=6', './manifest.webmanifest?v=28',
   '/escala-5x2-atualizado/assets/farmart-logo.webp',
   './install-icon-transparent-192.png', './install-icon-transparent-512.png',
   './app-favicon.ico'
 ];
+
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -16,6 +17,7 @@ self.addEventListener('install', event => {
   })());
 });
 
+
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
@@ -24,6 +26,7 @@ self.addEventListener('activate', event => {
     await self.clients.claim();
   })());
 });
+
 
 self.addEventListener('fetch', event => {
   const {request} = event;
@@ -44,3 +47,4 @@ self.addEventListener('fetch', event => {
     return response;
   })());
 });
+
