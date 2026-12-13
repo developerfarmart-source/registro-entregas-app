@@ -1,10 +1,12 @@
 const syncApi = 'https://registro-entregas-sync.developer-farmart.workers.dev';
+const syncPreferenceKey = 'entrega-cloudflare-sync';
 const syncButton = document.getElementById('driveSync');
 const syncStatus = document.getElementById('driveSyncStatus');
 const deliveryFields = ['createdAt','address','deliveryValue','payments','driverId','departure','arrival','note','city'];
 const syncFiles = new Map();
 let syncSession;
 let syncRunning = false;
+let syncRenewing = false;
 const sameValue = (a,b) => JSON.stringify(a) === JSON.stringify(b);
 const deliveryKey = (user,id) => user+':'+id;
 
@@ -142,10 +144,26 @@ function publishSyncedProfiles(profiles, current) {
   if (!loginScreen.hidden) renderLogin();
 }
 
+async function renewDeliverySync(session) {
+  if (syncRenewing || syncSession !== session) return;
+  syncRenewing = true;
+  try {
+    const token = await requestDriveToken(session.clientId,'none');
+    if (syncSession !== session) return;
+    syncSession = {...token,key:session.key};
+    syncButton.textContent = 'Desativar sincronização de entregas';
+    await syncDeliveries();
+  } catch {
+    pauseDeliverySync(session);
+  } finally {
+    syncRenewing = false;
+  }
+}
+
 async function syncDeliveries() {
   if (!syncSession || syncRunning || !navigator.onLine) return;
   if (Date.now() >= syncSession.expiresAt) {
-    pauseDeliverySync(syncSession);
+    await renewDeliverySync(syncSession);
     return;
   }
   const session = syncSession;
@@ -194,6 +212,7 @@ function pauseDeliverySync(session) {
 }
 
 function stopDeliverySync(message) {
+  localStorage.setItem(syncPreferenceKey,JSON.stringify({enabled:false}));
   syncSession = undefined;
   syncButton.textContent = 'Ativar sincronização de entregas';
   syncStatus.textContent = message;
@@ -205,9 +224,28 @@ async function startDeliverySync(token) {
   if (!account) throw new Error('Não foi possível identificar a conta Google usada na sincronização.');
   syncFiles.clear();
   syncSession = {...token,key:'entrega-sync:'+account};
+  localStorage.setItem(syncPreferenceKey,JSON.stringify({enabled:true,clientId:token.clientId}));
   syncButton.textContent = 'Desativar sincronização de entregas';
   await syncDeliveries();
   return Boolean(syncSession);
+}
+
+async function resumeStoredDeliverySync() {
+  if (!navigator.onLine || syncSession) return;
+  let preference, activeSession;
+  try {
+    preference = JSON.parse(localStorage.getItem(syncPreferenceKey) || 'null');
+    activeSession = JSON.parse(localStorage.getItem(ACTIVE_SESSION_KEY) || 'null');
+  } catch { return; }
+  if (!preference?.enabled || !preference.clientId || activeSession?.type !== 'city') return;
+  try {
+    await loadDriveIdentity();
+    const token = await requestDriveToken(preference.clientId,'none');
+    await startDeliverySync(token);
+  } catch {
+    syncButton.textContent = 'Reconectar sincronização de entregas';
+    syncStatus.textContent = 'A autorização automática não está disponível. Entre novamente com sua conta Google para retomar.';
+  }
 }
 
 syncButton.onclick = () => {
@@ -220,5 +258,6 @@ syncButton.onclick = () => {
   });
 };
 
-setInterval(syncDeliveries,30_000);
-window.addEventListener('online',syncDeliveries);
+setTimeout(resumeStoredDeliverySync,0);
+setInterval(() => syncSession ? syncDeliveries() : resumeStoredDeliverySync(),30_000);
+window.addEventListener('online',() => syncSession ? syncDeliveries() : resumeStoredDeliverySync());
