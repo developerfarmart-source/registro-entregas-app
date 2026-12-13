@@ -279,3 +279,26 @@ document.addEventListener('click', event => {
   };
   queueMicrotask(sendWhenReady);
 });
+const syncHeaderButton = document.getElementById('syncHeaderButton');
+function updateSyncHeaderButton() {
+  if (!syncHeaderButton) return;
+  const active = Boolean(syncSession);
+  syncHeaderButton.classList.toggle('cloud-action-on',active);
+  syncHeaderButton.classList.toggle('cloud-action-off',!active);
+  syncHeaderButton.setAttribute('aria-pressed',String(active));
+  syncHeaderButton.title = active ? 'Sincronização entre navegadores ativa. Clique para desativar.' : 'Sincronização desativada. Clique para ativar.';
+}
+syncHeaderButton?.addEventListener('click',() => {
+  if (syncSession) {
+    stopDeliverySync('Sincronização desativada neste navegador.');
+    updateSyncHeaderButton();
+    return;
+  }
+  syncHeaderButton.disabled = true;
+  void runDriveOperation(async token => {
+    await startDeliverySync(token);
+    updateSyncHeaderButton();
+  },syncStatus).finally(() => { syncHeaderButton.disabled = false; updateSyncHeaderButton(); });
+});
+setInterval(updateSyncHeaderButton,1000);
+updateSyncHeaderButton();
