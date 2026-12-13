@@ -313,7 +313,7 @@
 
 .admin-login .field-label[hidden] { display: none; }
 
-.login-screen { background: #0b9636; }
+.login-screen { --login-green: #0b9636; background: var(--login-green); }
 .login-brand .brand-copy strong,
 .login-brand .brand-copy small,
 .login-footer,
@@ -329,8 +329,19 @@
   padding: 12px;
   border: 1px solid #cfded4;
   border-radius: 8px;
-  color: #175b43;
+  color: var(--login-green);
   font-weight: 650;
   cursor: pointer;
 }
 .city-picker > summary:hover { background: #f4faf6; }
+
+.login-card .login-card-icon,
+.login-card .city-card-icon,
+.login-card .admin-login .primary-button {
+  background: var(--login-green);
+  color: #07180d;
+}
+
+.login-card .secondary-button,
+.login-card .city-choice,
+.login-card .city-choice span:last-child { color: var(--login-green); }
