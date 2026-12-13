@@ -218,7 +218,7 @@ async function runDriveOperation(operation) {
     driveStatus.textContent = 'Conecte-se à internet para acessar o Google Drive.';
     return;
   }
-  driveUpload.disabled = driveRestore.disabled = driveAuto.disabled = true;
+  driveUpload.disabled = driveRestore.disabled = driveAuto.disabled = document.getElementById('driveSync').disabled = true;
   try {
     localStorage.setItem(driveClientKey,clientId);
     if (!window.google?.accounts?.oauth2) {
@@ -232,7 +232,7 @@ async function runDriveOperation(operation) {
   } catch (error) {
     driveStatus.textContent = error.message || 'O Google Drive está indisponível.';
   } finally {
-    driveUpload.disabled = driveRestore.disabled = driveAuto.disabled = false;
+    driveUpload.disabled = driveRestore.disabled = driveAuto.disabled = document.getElementById('driveSync').disabled = false;
   }
 }
 
