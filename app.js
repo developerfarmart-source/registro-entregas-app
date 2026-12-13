@@ -97,18 +97,16 @@ function getAddressSuggestionBox(row){return row._suggestionBox||(row._suggestio
 function positionAddressSuggestions(row){const box=getAddressSuggestionBox(row),input=row.querySelector('.address-input');if(!box||!input||!row.isConnected)return;const r=input.getBoundingClientRect(),vw=window.innerWidth,vh=window.innerHeight,width=Math.min(Math.max(320,r.width),vw-20),maxHeight=Math.max(120,Math.min(520,vh-24));box.style.position='fixed';box.style.zIndex='2147483647';box.style.width=width+'px';box.style.maxHeight=maxHeight+'px';const height=Math.min(box.scrollHeight||240,maxHeight),below=vh-r.bottom-12,above=r.top-12,placeAbove=below<height&&above>below,top=placeAbove?Math.max(12,r.top-height-6):Math.min(vh-height-12,r.bottom+6);box.style.left=Math.max(10,Math.min(r.left,vw-width-10))+'px';box.style.top=Math.max(10,top)+'px'}
 function openAddressSuggestions(row){const box=getAddressSuggestionBox(row);if(!box||!box.childElementCount)return;if(box.parentElement!==document.body)document.body.append(box);box.classList.add('show');if(row._suggestionPosition){window.removeEventListener('resize',row._suggestionPosition);window.removeEventListener('scroll',row._suggestionPosition,true)}row._suggestionPosition=()=>positionAddressSuggestions(row);window.addEventListener('resize',row._suggestionPosition);window.addEventListener('scroll',row._suggestionPosition,true);requestAnimationFrame(row._suggestionPosition)}
 function closeAddressSuggestions(row){const box=getAddressSuggestionBox(row);if(!box)return;box.classList.remove('show');if(row._suggestionPosition){window.removeEventListener('resize',row._suggestionPosition);window.removeEventListener('scroll',row._suggestionPosition,true);delete row._suggestionPosition}if(box.parentElement===document.body)row.querySelector('.address-wrap')?.append(box);box.style.position='';box.style.zIndex='';box.style.width='';box.style.maxHeight='';box.style.left='';box.style.top=''}
-function showAddressSuggestions(row,q){const box=getAddressSuggestionBox(row),query=q.trim();clearTimeout(geoTimers.get(row));geoRequests.get(row)?.abort();box.replaceChildren();if(query.length<2){closeAddressSuggestions(row);return}const savedAddresses = new Set([...state.addresses,...state.deliveries.filter(delivery=>delivery.departure || delivery.arrival).map(delivery=>delivery.address)]);
-  for (const full of savedAddresses) {
-    if (!full) continue;
-    const [title,...context] = full.split(',');
-    appendAddressSuggestion(row,{title,subtitle:context.join(',').trim(),full},query);
-    if (box.childElementCount >= 6) break;
-  }
-  if (box.childElementCount) openAddressSuggestions(row);
-  else closeAddressSuggestions(row);
+function showAddressSuggestions(row, value) {
+  const query = value.trim();
+  clearTimeout(geoTimers.get(row));
+  geoRequests.get(row)?.abort();
+  getAddressSuggestionBox(row).replaceChildren();
+  closeAddressSuggestions(row);
+  if (query.length < 2) return;
   if (state.mapEnabled && navigator.onLine) geocodeSuggestions(row,query);
-  else if (!box.childElementCount) showAddressSearchMessage(row,
-    state.mapEnabled ? 'Sem internet para buscar novos endereços.' : 'Busca online desativada para este perfil.');
+  else showAddressSearchMessage(row,
+    state.mapEnabled ? 'Sem internet para buscar endereços no mapa.' : 'Busca online desativada para este perfil.');
 }
 
 function showAddressSearchMessage(row, message) {
@@ -121,7 +119,7 @@ function showAddressSearchMessage(row, message) {
   box.append(status);
   openAddressSuggestions(row);
 }
-function selectAddress(row,a){const input=row.querySelector('.address-input');input.value=a;closeAddressSuggestions(row);const d=getDelivery(row);d.address=a;if(!state.addresses.includes(a))state.addresses.unshift(a);state.addresses=state.addresses.slice(0,150);persist()}
+function selectAddress(row,a){const input=row.querySelector('.address-input');input.value=a;closeAddressSuggestions(row);const d=getDelivery(row);d.address=a;persist()}
 function highlightAddressMatch(node,text,query){const index=text.toLowerCase().indexOf(query.toLowerCase());if(index<0){node.textContent=text;return}node.append(document.createTextNode(text.slice(0,index)));const mark=document.createElement('mark');mark.textContent=text.slice(index,index+query.length);node.append(mark,document.createTextNode(text.slice(index+query.length)))}
 function addressSuggestionRelevant(result,query){const haystack=normalizeSearch([result.title,result.subtitle,result.full].join(' ')),terms=normalizeSearch(query).split(/\s+/).filter(Boolean);return terms.every(term=>haystack.includes(term))}function addressSuggestionScore(result){const full=String(result.full||''),parts=full.split(',').map(part=>part.trim()).filter(Boolean),street=!!result.streetLine||/\b(?:rua|avenida|av\.?|travessa|praça|praca|rodovia|alameda|estrada|largo)\b/i.test(full),number=!!result.number||/(?:,\s*)\d+[a-z]?(?:\s*,|$)/i.test(full),details=String(result.subtitle||'').split(',').filter(part=>part.trim()).length;return (result.business?100:0)+(street?55:0)+(number?18:0)+Math.min(parts.length,6)*10+details*4+(result.fromMap?4:0)}
 function sortAddressSuggestions(row){const box=getAddressSuggestionBox(row);[...box.querySelectorAll('.suggestion-location')].sort((a,b)=>Number(b.dataset.score||0)-Number(a.dataset.score||0)).forEach(item=>box.append(item))}
