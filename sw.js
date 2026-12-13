@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'entrega-shell-';
-const CACHE = CACHE_PREFIX+'v181';
+const CACHE = CACHE_PREFIX+'v182';
 const FILES = [
   './', './index.html', './styles.css?v=88', './app.js?v=93',
   './drive-backup.js?v=11', './drive-sync.js?v=7', './manifest.webmanifest?v=29',
