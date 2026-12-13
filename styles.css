@@ -336,7 +336,11 @@
 .city-picker > summary:hover { background: #f4faf6; }
 
 .login-card .login-card-icon,
-.login-card .city-card-icon,
+.login-card .city-card-icon {
+  background: var(--login-green);
+  color: #fff;
+}
+
 .login-card .admin-login .primary-button {
   background: var(--login-green);
   color: #07180d;
