@@ -100,8 +100,42 @@ const geoTimers=new WeakMap(),geoRequests=new WeakMap(),geoCache=new Map();funct
 
 
 function getAddressSuggestionBox(row){return row._suggestionBox||(row._suggestionBox=row.querySelector('.suggestions'))}
-function positionAddressSuggestions(row){const box=getAddressSuggestionBox(row),input=row.querySelector('.address-input');if(!box||!input||!row.isConnected)return;const r=input.getBoundingClientRect(),vw=window.innerWidth,vh=window.innerHeight,width=Math.min(Math.max(320,r.width),vw-20),maxHeight=Math.max(120,Math.min(520,vh-24));box.style.position='fixed';box.style.zIndex='2147483647';box.style.width=width+'px';box.style.maxHeight=maxHeight+'px';const height=Math.min(box.scrollHeight||240,maxHeight),below=vh-r.bottom-12,above=r.top-12,placeAbove=below<height&&above>below,top=placeAbove?Math.max(12,r.top-height-6):Math.min(vh-height-12,r.bottom+6);box.style.left=Math.max(10,Math.min(r.left,vw-width-10))+'px';box.style.top=Math.max(10,top)+'px'}
-function openAddressSuggestions(row){const box=getAddressSuggestionBox(row);if(!box||!box.childElementCount)return;if(box.parentElement!==document.body)document.body.append(box);box.classList.add('show');if(row._suggestionPosition){window.removeEventListener('resize',row._suggestionPosition);window.removeEventListener('scroll',row._suggestionPosition,true)}row._suggestionPosition=()=>positionAddressSuggestions(row);window.addEventListener('resize',row._suggestionPosition);window.addEventListener('scroll',row._suggestionPosition,true);requestAnimationFrame(row._suggestionPosition)}
+function positionAddressSuggestions(row, reveal = false) {
+  const box = getAddressSuggestionBox(row);
+  const input = row.querySelector('.address-input');
+  if (!box || !input || !row.isConnected) return;
+  let rect = input.getBoundingClientRect();
+  const width = Math.min(Math.max(320, rect.width), window.innerWidth-20);
+  const maxHeight = Math.min(520, window.innerHeight-24);
+  box.style.width = width+'px';
+  if (reveal) {
+    const desiredHeight = Math.min(box.scrollHeight+2, maxHeight, 200);
+    const shortfall = rect.bottom+16+desiredHeight-window.innerHeight;
+    const scroll = Math.ceil(Math.min(shortfall, rect.top-80));
+    if (scroll > 0) {
+      window.scrollBy({top:scroll, behavior:'instant'});
+      rect = input.getBoundingClientRect();
+    }
+  }
+  box.style.left = Math.max(10,Math.min(rect.left,window.innerWidth-width-10))+'px';
+  box.style.top = (rect.bottom+6)+'px';
+  box.style.maxHeight = Math.max(0,Math.min(maxHeight,window.innerHeight-rect.bottom-16))+'px';
+}
+
+function openAddressSuggestions(row) {
+  const box = getAddressSuggestionBox(row);
+  if (!box || !box.childElementCount) return;
+  if (box.parentElement !== document.body) document.body.append(box);
+  box.classList.add('show');
+  if (!row._suggestionPosition) {
+    row._suggestionPosition = () => positionAddressSuggestions(row);
+    window.addEventListener('resize',row._suggestionPosition);
+    window.addEventListener('scroll',row._suggestionPosition,true);
+  }
+  requestAnimationFrame(() => {
+    if (box.classList.contains('show')) positionAddressSuggestions(row,true);
+  });
+}
 function closeAddressSuggestions(row){const box=getAddressSuggestionBox(row);if(!box)return;box.classList.remove('show');if(row._suggestionPosition){window.removeEventListener('resize',row._suggestionPosition);window.removeEventListener('scroll',row._suggestionPosition,true);delete row._suggestionPosition}if(box.parentElement===document.body)row.querySelector('.address-wrap')?.append(box);box.style.position='';box.style.zIndex='';box.style.width='';box.style.maxHeight='';box.style.left='';box.style.top=''}
 function showAddressSuggestions(row, value) {
   const query = value.trim();
