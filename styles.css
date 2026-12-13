@@ -372,3 +372,6 @@
 .back-to-top span { font-size: 17px; }
 
 body:has(> .suggestions.show) #appWorkspace { padding-bottom: 200px; }
+
+#driveLogin { width: 100%; margin-top: 12px; }
+#driveLoginStatus:not(:empty) { margin-top: 8px; }

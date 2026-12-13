@@ -1,6 +1,10 @@
 const driveScope = 'https://www.googleapis.com/auth/drive.appdata';
 const driveRoot = 'https://www.googleapis.com/drive/v3';
 const driveClientKey = 'entrega-drive-client-id';
+const farmartDriveClientId = '941338212798-vlfd8rs0rr94g4cqvbgn46c1pts45jnt.apps.googleusercontent.com';
+const driveLogin = document.getElementById('driveLogin');
+const driveLoginStatus = document.getElementById('driveLoginStatus');
+const loginScreen = document.getElementById('loginScreen');
 const backupKind = 'registro-entregas-backup-v1';
 const driveStatus = document.getElementById('driveBackupStatus');
 const driveClient = document.getElementById('driveClientId');
@@ -14,7 +18,7 @@ let lastBackupProfiles;
 const driveAuto = document.getElementById('driveAuto');
 
 
-driveClient.value = localStorage.getItem(driveClientKey) || '';
+driveClient.value = localStorage.getItem(driveClientKey) || farmartDriveClientId;
 
 function loadDriveIdentity() {
   if (window.google?.accounts?.oauth2) return Promise.resolve();
@@ -117,7 +121,7 @@ async function saveBackupToDrive(token, backup = buildDriveBackup()) {
   driveStatus.textContent = 'Backup salvo no Google Drive às '+new Date().toLocaleTimeString('pt-BR')+' ('+backup.profiles.length+' perfis).';
 }
 
-async function restoreBackupFromDrive(token) {
+async function readLatestDriveBackup(token) {
   const query = new URLSearchParams({
     spaces:'appDataFolder',
     q:"trashed = false and appProperties has { key='kind' and value='"+backupKind+"' }",
@@ -129,9 +133,17 @@ async function restoreBackupFromDrive(token) {
   if (!files?.length) throw new Error('Esta conta Google ainda não tem um backup do app.');
   const [file] = files;
   const backup = await driveFetch(driveRoot+'/files/'+encodeURIComponent(file.id)+'?alt=media',token);
+  return {backup,date:new Date(file.createdTime).toLocaleString('pt-BR')};
+}
+
+function confirmDriveRestore(date) {
+  return appConfirm('Restaurar o backup de '+date+'? As entregas, os entregadores e as configurações das cidades incluídas serão substituídos pelos dados do backup.', 'Restaurar backup');
+}
+
+async function restoreBackupFromDrive(token) {
+  const {backup,date} = await readLatestDriveBackup(token);
   if (!driveAdmin.open) return;
-  const date = new Date(file.createdTime).toLocaleString('pt-BR');
-  if (!await appConfirm('Restaurar o backup de '+date+'? As entregas, os entregadores e as configurações das cidades incluídas serão substituídos pelos dados do backup.', 'Restaurar backup')) {
+  if (!await confirmDriveRestore(date)) {
     driveStatus.textContent = 'Restauração cancelada.';
     return;
   }
@@ -139,6 +151,40 @@ async function restoreBackupFromDrive(token) {
   restoreDriveProfiles(backup);
   driveStatus.textContent = 'Backup restaurado neste navegador.';
 }
+
+driveLogin.onclick = async () => {
+  if (!navigator.onLine) {
+    driveLoginStatus.textContent = 'Conecte-se à internet para restaurar os perfis.';
+    return;
+  }
+  driveLogin.disabled = true;
+  try {
+    if (!window.google?.accounts?.oauth2) {
+      await loadDriveIdentity();
+      driveLoginStatus.textContent = 'Clique novamente em Entrar com Google para escolher a conta.';
+      return;
+    }
+    driveLoginStatus.textContent = 'Aguardando autorização da conta Google…';
+    const {value} = await requestDriveToken(farmartDriveClientId);
+    const {backup,date} = await readLatestDriveBackup(value);
+    if (loginScreen.hidden) return;
+    const hasLocalProfiles = profileList().length > 0 ||
+      localStorage.getItem(STORE+':'+defaults.cityUser) !== null || localStorage.getItem(STORE) !== null;
+    if (hasLocalProfiles && !await confirmDriveRestore(date)) {
+      driveLoginStatus.textContent = 'Restauração cancelada.';
+      return;
+    }
+    if (loginScreen.hidden) return;
+    restoreDriveProfiles(backup);
+    document.getElementById('cityPicker').open = true;
+    driveLoginStatus.textContent = 'Perfis restaurados. Selecione uma cidade para entrar.';
+  } catch (error) {
+    driveLoginStatus.textContent = error.message || 'Não foi possível restaurar os perfis.';
+  } finally {
+    driveLogin.disabled = false;
+  }
+};
+if (navigator.onLine && !loginScreen.hidden) loadDriveIdentity().catch(() => {});
 
 function prepareDriveAccess() {
   if (navigator.onLine && driveClient.value.trim()) loadDriveIdentity().catch(() => {});
