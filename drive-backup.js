@@ -1,6 +1,8 @@
 const driveScope = 'https://www.googleapis.com/auth/drive.appdata';
 const driveRoot = 'https://www.googleapis.com/drive/v3';
 const driveClientKey = 'entrega-drive-client-id';
+const driveRestoredKey = 'entrega-drive-profiles-restored';
+const driveLoginCard = document.getElementById('driveLoginCard');
 const farmartDriveClientId = '941338212798-vlfd8rs0rr94g4cqvbgn46c1pts45jnt.apps.googleusercontent.com';
 const driveLogin = document.getElementById('driveLogin');
 const driveLoginStatus = document.getElementById('driveLoginStatus');
@@ -19,6 +21,8 @@ const driveAuto = document.getElementById('driveAuto');
 
 
 driveClient.value = localStorage.getItem(driveClientKey) || farmartDriveClientId;
+driveLoginCard.hidden = localStorage.getItem(driveRestoredKey) === 'true' ||
+  profileList().some(profile => profile.user !== defaults.cityUser);
 
 function loadDriveIdentity() {
   if (window.google?.accounts?.oauth2) return Promise.resolve();
@@ -105,6 +109,10 @@ function restoreDriveProfiles(backup) {
     }
     throw new Error('Não foi possível restaurar o backup no armazenamento deste navegador.');
   }
+  driveLoginCard.hidden = true;
+  try {
+    localStorage.setItem(driveRestoredKey,'true');
+  } catch {}
   state = loadState(state.cityUser);
   render();
   renderLogin();
@@ -176,15 +184,16 @@ driveLogin.onclick = async () => {
     }
     if (loginScreen.hidden) return;
     restoreDriveProfiles(backup);
-    document.getElementById('cityPicker').open = true;
-    driveLoginStatus.textContent = 'Perfis restaurados. Selecione uma cidade para entrar.';
+    const cityPicker = document.getElementById('cityPicker');
+    cityPicker.open = true;
+    cityPicker.querySelector('summary').focus();
   } catch (error) {
     driveLoginStatus.textContent = error.message || 'Não foi possível restaurar os perfis.';
   } finally {
     driveLogin.disabled = false;
   }
 };
-if (navigator.onLine && !loginScreen.hidden) loadDriveIdentity().catch(() => {});
+if (navigator.onLine && !loginScreen.hidden && !driveLoginCard.hidden) loadDriveIdentity().catch(() => {});
 
 function prepareDriveAccess() {
   if (navigator.onLine && driveClient.value.trim()) loadDriveIdentity().catch(() => {});
