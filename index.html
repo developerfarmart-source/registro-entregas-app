@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#123b32">
+  <meta name="theme-color" content="#0b9636">
   <meta name="description" content="Registro de entregas, pagamentos e tempo em rota.">
   <link rel="icon" href="app-favicon.ico" sizes="any">
   <link rel="apple-touch-icon" href="install-icon-transparent-192.png">
-  <link rel="manifest" href="manifest.webmanifest?v=28">
+  <link rel="manifest" href="manifest.webmanifest?v=29">
     <link rel="stylesheet" href="styles.css?v=88">
   <title>Registro de Entregas</title>
 <style>.toolbar-title{white-space:nowrap}.page-heading .eyebrow{font-size:11px;color:#000}.topbar .brand-copy{flex-direction:row;align-items:center;gap:14px}.topbar .brand .brand-copy small{margin-top:0}@media(max-width:800px){.topbar .brand-copy{gap:6px}.topbar .brand .brand-copy small{font-size:7px}}.register-delivery-button{background:#b4232f;box-shadow:0 5px 12px #b4232f30}.register-delivery-button:hover{background:#921b25} .install-button{border:0;border-radius:8px;background:#fff;color:#176b35;padding:9px 12px;font:700 11px "DM Sans",sans-serif;cursor:pointer;box-shadow:0 2px 8px #0b532722}.install-button:hover{background:#eaf5ee}@media(max-width:700px){.install-button{padding:8px;font-size:10px}}
@@ -29,99 +29,12 @@
 
 
 
+
+
+
+
   <div class="app-shell" id="appWorkspace" hidden>
     <header class="topbar">
       <a class="brand" href="#" aria-label="Início"><span class="brand-logo"><img src="/escala-5x2-atualizado/assets/farmart-logo.webp" alt="FarmArt"></span><span class="brand-copy"><strong>Registro de Entregas</strong><small>Desenvolvido por Gefferson Resende</small></span></a>
       <div class="top-actions"><button class="install-button" id="installApp" type="button" hidden>⇩ Instalar no PC</button>
         <span class="city-chip"><span class="dot"></span><span id="cityName">Crateús</span></span>
-        <span id="syncStatus" class="sync-status" data-online="false"><i aria-hidden="true"></i> <span id="syncStatusLabel">Offline pronto</span></span>
-        <button class="exit-button" id="leaveWorkspace">Sair</button>
-      </div>
-    </header>
-
-
-
-
-    <main>
-      <section class="page-heading">
-        <div>
-          <p class="eyebrow">OPERAÇÃO • <span id="todayLabel"></span></p>
-        </div>
-        
-      </section>
-
-
-
-
-      <section class="stats" aria-label="Resumo do dia">
-        <button type="button" class="stat-card stat-filter-button" aria-pressed="false"><span class="stat-icon blue">◷</span><div><span class="stat-label"><span>Entregas</span><span>aguardando rota</span></span><strong id="statCount">0</strong></div><span class="stat-foot">registros</span></button>
-        <button type="button" class="stat-card stat-filter-button" aria-pressed="false"><span class="stat-icon green">↗</span><div><span class="stat-label"><span>Entregas</span><span>em rota</span></span><strong id="statOnRoute">0</strong></div><span class="stat-foot">agora</span></button>
-        <button type="button" class="stat-card stat-filter-button" aria-pressed="false"><span class="stat-icon amber">R$</span><div><span class="stat-label"><span>Dinheiro</span><span>aguardando rota</span></span><strong id="statCashWaiting">R$ 0,00</strong></div><span class="stat-foot">em dinheiro</span></button>
-        <button type="button" class="stat-card stat-filter-button" aria-pressed="false"><span class="stat-icon amber">R$</span><div><span class="stat-label"><span>Dinheiro</span><span>em rota</span></span><strong id="statCashRoute">R$ 0,00</strong></div><span class="stat-foot">em dinheiro</span></button>
-        <button type="button" class="stat-card stat-filter-button" aria-pressed="false"><span class="stat-icon violet">▣</span><div><span class="stat-label"><span>Cartão/PIX QR</span><span>aguardando rota</span></span><strong id="statCardPixWaiting">R$ 0,00</strong></div><span class="stat-foot">cartão + PIX QR</span></button>
-        <button type="button" class="stat-card stat-filter-button" aria-pressed="false"><span class="stat-icon violet">▣</span><div><span class="stat-label"><span>Cartão/PIX QR</span><span>em rota</span></span><strong id="statCardPixRoute">R$ 0,00</strong></div><span class="stat-foot">cartão + PIX QR</span></button>
-      </section>
-
-
-
-
-      
-
-
-      <section class="toolbar">
-        <div class="toolbar-title"><button class="primary-button register-delivery-button" id="addDelivery"><span class="plus">＋</span> REGISTRAR ENTREGA</button><h2 id="deliveryPeriodLabel">Entregas do dia</h2><span id="rowCount" class="count-pill">0</span></div>
-        <div class="driver-summary" id="driverSummary" hidden aria-live="polite"></div><div class="toolbar-tools"><label class="search-box"><span>⌕</span><input id="filterInput" placeholder="Buscar endereço ou entregador" autocomplete="off"></label><button class="icon-button" id="historyToggle" title="Alternar visualização dia, semana e mês" aria-label="Alternar período da lista">▦</button><button class="icon-button report-pdf-button" id="openDeliveryReport" type="button" title="Relatório PDF com datas personalizadas" aria-label="Relatório PDF" style="width:auto;padding:0 12px;font:700 10px 'DM Sans',sans-serif;color:#176b35">PDF</button></div>
-      </section>
-
-
-
-
-      <section class="table-wrap" aria-label="Lista de entregas">
-        <table>
-          <thead><tr><th>DATA</th><th>ENDEREÇO</th><th>ENTREGA</th><th>PAGAMENTO</th><th>ENTREGADOR</th><th>SAÍDA</th><th>CHEGADA</th><th>TEMPO EM ROTA</th><th>OBSERVAÇÃO</th><th></th></tr></thead>
-          <tbody id="deliveryRows"></tbody>
-        </table>
-        <div class="empty-state" id="emptyState"><span class="empty-icon">⌖</span><strong>Nenhuma entrega registrada</strong><p>Comece pelo botão “Registrar entrega”.</p></div>
-      </section>
-      <footer class="retention-note"><span>⟲</span> Registros são mantidos por até 3 meses neste dispositivo.</footer>
-    </main>
-    <button id="backToTop" class="back-to-top" type="button" hidden><span aria-hidden="true">↑</span> VOLTAR PARA CIMA</button>
-  </div>
-
-
-
-
-  <dialog id="adminDialog" class="modal admin-dialog">
-    <div class="modal-head"><div><p class="eyebrow">ÁREA RESTRITA</p><h2>Administrador</h2></div><button class="close-button" data-close="adminDialog" aria-label="Sair da administração">×</button></div>
-    <div class="tabs"><button class="tab active" data-tab="drivers">Entregadores</button><button class="tab" data-tab="cities">Cidades e usuários</button><button class="tab" data-tab="reports">Relatórios</button><button class="tab" data-tab="settings">Configurações</button></div>
-    <div class="tab-panel active" id="panel-drivers"><div class="panel-intro"><div><h3>Entregadores cadastrados</h3><p>Disponíveis para selecionar nos registros desta cidade.</p></div><button class="secondary-button" id="addDriver">＋ Novo entregador</button></div><div id="driverList" class="driver-list"></div></div>
-    <div class="tab-panel" id="panel-cities"><div class="panel-intro"><div><h3>Acesso por cidade</h3><p>Cada perfil de cidade mantém registros e equipe separados neste dispositivo.</p></div></div><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;margin-bottom:14px"><label class="field-label" style="margin:0">Abrir perfil de cidade<select id="cityProfile"></select></label><button id="deleteCityProfile" class="secondary-button" type="button" style="height:40px;color:#b4232f;white-space:nowrap">Excluir usuário</button></div><div class="form-grid"><label>Nome da cidade<input id="configCity" value="Crateús"></label><label>Usuário da cidade<input id="cityUser" value="crateus" placeholder="Ex.: crateus"></label></div><div class="city-location-field"><label class="field-label">Localização para sugestões de endereço<input id="cityMapLocation" value="Crateús, Ceará, Brasil" placeholder="Ex.: Tauá, Ceará, Brasil" autocomplete="off" aria-controls="cityLocationSuggestions"></label><div id="cityLocationSuggestions" class="city-location-suggestions" role="group" aria-label="Localidades sugeridas" hidden></div></div><p class="help-text">Cada perfil mantém seus próprios registros e localização de busca neste dispositivo. A exclusão apaga os dados daquele perfil.</p><button class="secondary-button" id="saveCity">Salvar / criar perfil</button></div>
-    <div class="tab-panel" id="panel-reports"><div class="panel-intro"><div><h3>Resumo de entregas</h3><p>Estatísticas do período armazenado neste dispositivo.</p></div><button class="secondary-button" id="exportCsv">⇩ Exportar CSV</button></div><div class="report-cards"><div><span>Entregas armazenadas</span><strong id="reportCount">0</strong></div><div><span>Valor total de entregas</span><strong id="reportTotal">R$ 0,00</strong></div><div><span>Tempo médio em rota</span><strong id="reportAverage">—</strong></div></div><div class="report-table" id="paymentBreakdown"></div></div>
-    <div class="tab-panel" id="panel-settings"><div class="settings-block"><h3>Sugestões de endereço</h3><p>As sugestões vêm do mapa online e são limitadas à localização deste perfil.</p><label class="toggle-line"><span>Usar sugestões online do OpenStreetMap quando houver internet</span><input id="mapToggle" type="checkbox" checked></label><label class="field-label">Cidade usada para limitar a busca<input id="mapCity" value="Crateús, Ceará, Brasil"></label></div><div class="settings-block"><h3>Backup no Google Drive</h3><p>O backup automático verifica alterações a cada minuto enquanto o app estiver aberto, online e autorizado pelo Google.</p><label class="field-label">ID de cliente OAuth<input type="text" id="driveClientId" autocomplete="off" spellcheck="false" placeholder="…apps.googleusercontent.com"></label><button class="secondary-button" id="driveAuto" type="button">Ativar backup automático</button> <button class="secondary-button" id="driveUpload" type="button">Fazer backup no Drive</button> <button class="secondary-button" id="driveRestore" type="button">Restaurar do Drive</button><p class="help-text" id="driveBackupStatus" role="status"></p><h3>Sincronização entre navegadores</h3><p>Entre com a mesma conta Google em cada navegador. Depois do login, a sincronização começa automaticamente e envia/recebe alterações a cada 30 segundos enquanto o app estiver aberto e online.</p><button class="secondary-button" id="driveSync" type="button">Ativar sincronização de entregas</button><p class="help-text" id="driveSyncStatus" role="status"></p><h3>Senha de administrador no Drive</h3><p>Configure no navegador que já usa a senha desejada. Os demais recebem a configuração ao entrar com Google.</p><label class="field-label">Senha de administrador atual<input id="sharedAdminPassword" type="password" autocomplete="current-password"></label><button class="secondary-button" id="shareAdminPassword" type="button">Usar esta senha no Drive</button><p class="help-text" id="sharedAdminStatus" role="status"></p></div><div class="settings-block"><h3>Armazenamento local</h3><p>Dados com mais de 90 dias são removidos automaticamente neste dispositivo.</p><button class="secondary-button" id="downloadBackup">⇩ Baixar backup JSON</button><label class="secondary-button file-button">Importar backup<input type="file" id="importBackup" accept="application/json"></label></div></div>
-  </dialog>
-
-
-
-
-  <dialog id="driverDialog" class="modal small-modal"><div class="modal-head"><div><p class="eyebrow">EQUIPE</p><h2>Novo entregador</h2></div><button class="close-button" data-close="driverDialog">×</button></div><label class="field-label">Nome do entregador<input id="newDriverName" placeholder="Digite o nome" autocomplete="name"></label><label class="toggle-line"><span>Entregador terceirizado</span><input id="driverOutsourced" type="checkbox"></label><div class="modal-actions"><button class="secondary-button" data-close="driverDialog">Cancelar</button><button class="primary-button" id="saveDriver">Salvar entregador</button></div></dialog>
-
-
-
-
-  <template id="deliveryTemplate"><tr class="delivery-row">
-    <td class="date-cell"><span class="date-primary"></span><span class="date-time"></span></td>
-    <td><div class="address-wrap"><input class="address-input" placeholder="Digite o endereço" autocomplete="off"><div class="suggestions"></div></div></td>
-    <td><label class="currency-input"><span>R$</span><input class="delivery-value" inputmode="numeric" placeholder="0,00"></label></td>
-    <td><div class="payment-cell"><div class="payment-lines"></div><span class="payment-total-warning" aria-live="polite" hidden></span><button class="add-payment">＋ pagamento</button></div></td>
-    <td><select class="driver-select"><option value="">Selecionar</option></select></td>
-    <td><button class="time-action departure">REGISTRAR SAÍDA</button><span class="time-stamp departure-stamp"></span></td>
-    <td><button class="time-action arrival">REGISTRAR CHEGADA</button><span class="time-stamp arrival-stamp"></span></td>
-    <td><span class="duration-badge waiting">Aguardando</span></td>
-    <td><button class="note-button">＋ Observação</button></td>
-    <td><button class="row-menu" type="button" title="Excluir entrega" aria-label="Excluir entrega">×</button></td>
-  </tr></template>
-  <dialog id="deliveryReportDialog" class="modal small-modal"><div class="modal-head"><div><p class="eyebrow">RELATÓRIO PDF</p><h2>Entregas finalizadas</h2></div><button class="close-button" type="button" aria-label="Fechar" onclick="document.getElementById('deliveryReportDialog').close()">×</button></div><p style="margin:16px 24px 0;color:#718078;font-size:11px">Escolha o intervalo. O relatório será separado por entregador e incluirá somente entregas com saída e chegada registradas.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 24px"><label class="field-label" style="margin:0;grid-column:1/-1">Entregador<select id="reportDriver"><option value="">Todos os entregadores</option></select></label><label class="field-label" style="margin:0">Data inicial<input id="reportStartDate" type="date"></label><label class="field-label" style="margin:0">Data final<input id="reportEndDate" type="date"></label></div><div class="modal-actions"><button class="secondary-button" type="button" onclick="document.getElementById('deliveryReportDialog').close()">Cancelar</button><button class="primary-button" id="generateDeliveryReport" type="button">Gerar PDF</button></div></dialog><dialog id="deliveryReportPreviewDialog" class="modal report-preview-modal"><div class="modal-head report-preview-actions"><div><p class="eyebrow">PRÉVIA DO RELATÓRIO</p><h2>Entregas finalizadas</h2></div><div class="report-preview-buttons"><button class="secondary-button" type="button" onclick="document.getElementById('deliveryReportPreviewDialog').close()">Fechar</button><button class="primary-button" id="printDeliveryReport" type="button">Salvar em PDF</button></div></div><div id="deliveryReportContent" class="report-preview-content"></div></dialog><script src="app.js?v=93"></script>
-  <script src="drive-backup.js?v=11"></script>
-  <script src="drive-sync.js?v=6"></script><dialog id="messageDialog" class="modal small-modal message-dialog" aria-labelledby="messageTitle"><div class="modal-head"><div><p class="eyebrow">Registro de Entregas</p><h2 id="messageTitle">Aviso</h2></div><button class="close-button" id="messageClose" type="button" aria-label="Fechar mensagem">×</button></div><div class="message-body"><p id="messageText"></p><label class="field-label" id="messageInputWrap" hidden>Observação<textarea id="messageInput" rows="4" placeholder="Digite sua observação"></textarea></label></div><div class="message-actions"><button class="secondary-button" id="messageCancel" type="button">Cancelar</button><button class="primary-button" id="messageConfirm" type="button">Entendi</button></div></dialog>
-</body>
-</html>
