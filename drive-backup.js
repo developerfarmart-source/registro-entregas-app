@@ -16,6 +16,7 @@ const driveUpload = document.getElementById('driveUpload');
 const driveRestore = document.getElementById('driveRestore');
 const driveAdmin = document.getElementById('adminDialog');
 let identityLoaded;
+let connectedDrive;
 let autoToken;
 let autoBusy = false;
 let lastBackupProfiles;
@@ -49,6 +50,15 @@ function loadDriveIdentity() {
   return identityLoaded;
 }
 
+function activeDriveToken(clientId) {
+  const token = connectedDrive?.token;
+  return connectedDrive?.clientId === clientId && token.expiresAt > Date.now() ? token : undefined;
+}
+
+function forgetDriveToken(token) {
+  if (connectedDrive?.token.value === token.value) connectedDrive = undefined;
+}
+
 function requestDriveToken(clientId) {
   return new Promise((resolve, reject) => {
     const client = google.accounts.oauth2.initTokenClient({
@@ -60,7 +70,9 @@ function requestDriveToken(clientId) {
           reject(new Error('A conta Google não autorizou o acesso ao backup.'));
           return;
         }
-        resolve({value:response.access_token, expiresAt:Date.now()+Number(response.expires_in || 3600)*1000});
+        const token = {value:response.access_token, expiresAt:Date.now()+Number(response.expires_in || 3600)*1000};
+        connectedDrive = {clientId,token};
+        resolve(token);
       },
       error_callback: () => reject(new Error('A janela de acesso ao Google foi fechada ou bloqueada.'))
     });
@@ -246,8 +258,11 @@ async function runDriveOperation(operation, status = driveStatus) {
       status.textContent = 'Acesso ao Google pronto. Clique novamente para escolher a conta.';
       return;
     }
-    status.textContent = 'Aguardando autorização da conta Google…';
-    const token = await requestDriveToken(clientId);
+    let token = activeDriveToken(clientId);
+    if (!token) {
+      status.textContent = 'Aguardando autorização da conta Google…';
+      token = await requestDriveToken(clientId);
+    }
     await operation(token);
   } catch (error) {
     status.textContent = error.message || 'O Google Drive está indisponível.';
@@ -259,18 +274,19 @@ async function runDriveOperation(operation, status = driveStatus) {
 async function runAutomaticBackup() {
   if (!autoToken || autoBusy || !navigator.onLine) return;
   if (Date.now() >= autoToken.expiresAt) {
-    stopAutomaticBackup('Autorização expirada. Clique em Ativar backup automático para continuar.');
+    pauseAutomaticBackup(autoToken);
     return;
   }
   const backup = buildDriveBackup();
   const snapshot = JSON.stringify(backup.profiles);
   if (snapshot === lastBackupProfiles) return;
   autoBusy = true;
+  const token = autoToken;
   try {
-    await saveBackupToDrive(autoToken.value,backup);
+    await saveBackupToDrive(token.value,backup);
     lastBackupProfiles = snapshot;
   } catch (error) {
-    if (error.status === 401 || error.status === 403) stopAutomaticBackup('Autorize o Google Drive novamente para continuar.');
+    if (error.status === 401 || error.status === 403) pauseAutomaticBackup(token);
     else if (autoToken) driveStatus.textContent = 'Backup automático indisponível. O app tentará novamente.';
   } finally {
     autoBusy = false;
@@ -282,6 +298,14 @@ function startAutomaticBackup(token, restored = false) {
   if (restored) lastBackupProfiles = JSON.stringify(buildDriveBackup().profiles);
   driveAuto.textContent = 'Desativar backup automático';
   driveStatus.textContent = 'Backup automático ativo. O app verifica alterações a cada minuto.';
+}
+
+function pauseAutomaticBackup(token) {
+  forgetDriveToken(token);
+  if (autoToken !== token) return;
+  autoToken = undefined;
+  driveAuto.textContent = 'Reconectar backup automático';
+  driveStatus.textContent = 'Backup automático pausado. Reconecte sua conta Google para continuar.';
 }
 
 function stopAutomaticBackup(message) {

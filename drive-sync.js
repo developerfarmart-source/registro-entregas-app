@@ -135,10 +135,11 @@ function publishSyncedProfiles(profiles, current) {
 async function syncDeliveries() {
   if (!syncSession || syncRunning || !navigator.onLine) return;
   if (Date.now() >= syncSession.expiresAt) {
-    stopDeliverySync('Autorização expirada. Conecte o Google para continuar.');
+    pauseDeliverySync(syncSession);
     return;
   }
-  const {key,value:token} = syncSession;
+  const session = syncSession;
+  const {key,value:token} = session;
   syncRunning = true;
   try {
     const checkpoint = JSON.parse(localStorage.getItem(key) || '{}');
@@ -152,7 +153,7 @@ async function syncDeliveries() {
     }
     if (pending) await uploadDeliveryChanges(token,pending);
     const batches = await readDeliveryChanges(token);
-    if (syncSession?.key !== key) return;
+    if (syncSession !== session) return;
     const latest = syncSnapshot();
     const unposted = deliveryChanges(pending?.snapshot || snapshot,latest);
     const baseline = applyDeliveryRecords(mergeDeliveryChanges(batches),latest);
@@ -168,11 +169,19 @@ async function syncDeliveries() {
     localStorage.setItem(key,JSON.stringify({baseline}));
     syncStatus.textContent = 'Entregas sincronizadas às '+new Date().toLocaleTimeString('pt-BR')+'.';
   } catch (error) {
-    if (error.status === 401 || error.status === 403) stopDeliverySync('Autorize o Google Drive novamente para sincronizar.');
+    if (error.status === 401 || error.status === 403) pauseDeliverySync(session);
     else syncStatus.textContent = 'Sincronização indisponível. O app tentará novamente.';
   } finally {
     syncRunning = false;
   }
+}
+
+function pauseDeliverySync(session) {
+  forgetDriveToken(session);
+  if (syncSession !== session) return;
+  syncSession = undefined;
+  syncButton.textContent = 'Reconectar sincronização de entregas';
+  syncStatus.textContent = 'Sincronização pausada. Reconecte sua conta Google para continuar.';
 }
 
 function stopDeliverySync(message) {
