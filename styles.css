@@ -316,5 +316,14 @@
 .login-screen { background: #0b9636; }
 .login-brand .brand-copy strong,
 .login-brand .brand-copy small,
-.login-footer { color: #07180d; }
-.login-footer { border-top-color: #07180d55; }
+.login-footer,
+.login-welcome .eyebrow,
+.login-welcome h1,
+.login-welcome h1 span,
+.login-welcome > p:not(.eyebrow) { color: #fff; }
+.login-footer { border-top-color: #ffffff66; }
+.login-art { opacity: 1; }
+.login-art .art-ring,
+.login-art .art-route { border-color: #fff; }
+.login-art .art-pin { background: #fff; color: #0b9636; }
+.login-art .art-dot { background: #fff; box-shadow: none; }
