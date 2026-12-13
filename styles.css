@@ -159,7 +159,8 @@
 /* Ajuste de cores solicitado para o cabeçalho */
 .topbar .city-chip{background:#fff!important;border-color:#fff!important;color:#176b35!important}
 .topbar .city-chip .dot{background:#38e54a!important}
-.topbar .sync-status i{background:#7fff00!important}
+.topbar .sync-status i{background:#7fff00}
+.topbar .sync-status[data-online="false"] i{background:#ff2424}
 
 
 /* Ícone de localização da cidade no cabeçalho */

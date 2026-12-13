@@ -334,7 +334,12 @@ function download(name,data,type='application/json'){const blob=new Blob([data],
 $('#downloadBackup').onclick=()=>download(`entregas-${state.cityUser}-${todayKey()}.json`,JSON.stringify(state,null,2));
 $('#importBackup').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!Array.isArray(data.deliveries)||!Array.isArray(data.drivers))throw Error('Arquivo inválido');if(!await appConfirm(`Importar ${data.deliveries.length} registros? Os dados atuais desta cidade serão substituídos.`))return;state={...defaults,...data};persist();render();await appAlert('Backup importado.')}catch{await appAlert('Não foi possível ler esse arquivo JSON.')}e.target.value=''};
 $('#exportCsv').onclick=()=>{const q=v=>'"'+String(v??'').replaceAll('"','""')+'"';const rows=[['Data','Endereço','Valor entrega','Pagamento','Valor pago','Entregador','Saída','Chegada','Tempo (min)','Observação'],...state.deliveries.map(d=>d.payments.length?d.payments.map(p=>[localDate(d.createdAt),d.address,d.deliveryValue,p.method,p.value,driverLabel(d.driverId),localTime(d.departure),localTime(d.arrival),d.departure&&d.arrival?Math.round((new Date(d.arrival)-new Date(d.departure))/60000):'',d.note]):[[localDate(d.createdAt),d.address,d.deliveryValue,'','','',localTime(d.departure),localTime(d.arrival),'',d.note]]).flat()];download(`relatorio-entregas-${todayKey()}.csv`,'\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n'),'text/csv;charset=utf-8')};
-function setConnectivity(){const online=navigator.onLine;$('#syncStatus').innerHTML=`<i style="background:${online?'#39a778':'#d39a32'}"></i> ${online?'Online':'Offline pronto'}`}
+function setConnectivity() {
+  const online = navigator.onLine;
+  const status = $('#syncStatus');
+  status.dataset.online = String(online);
+  $('#syncStatusLabel').textContent = online ? 'Online' : 'Offline pronto';
+}
 window.addEventListener('online',setConnectivity);window.addEventListener('offline',setConnectivity);window.addEventListener('focus',()=>{if(!$('#appWorkspace').hidden){state=loadState(state.cityUser);pruneOld();persist();render()}});
 renderLogin();render();setConnectivity();restoreActiveSession();
 setInterval(()=>{$$('.delivery-row').forEach(row=>{const d=getDelivery(row);if(d?.departure&&!d.arrival)stampRow(row,d)});updateStats()},15000);
