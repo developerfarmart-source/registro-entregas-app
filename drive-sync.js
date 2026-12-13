@@ -127,6 +127,7 @@ function publishSyncedProfiles(profiles, current) {
   }
   localStorage.setItem(STORE+':profiles',JSON.stringify([...index.values()]));
   state = loadState(state.cityUser);
+  rememberLocalDeliveries();
   render();
   if (!loginScreen.hidden) renderLogin();
 }

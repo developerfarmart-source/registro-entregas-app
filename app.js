@@ -5,10 +5,74 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const ACTIVE_SESSION_KEY='entrega-active-session';
 function saveActiveSession(type,cityUser=state.cityUser){localStorage.setItem(ACTIVE_SESSION_KEY,JSON.stringify({type,cityUser}))}
 function clearActiveSession(){localStorage.removeItem(ACTIVE_SESSION_KEY)}
-function restoreActiveSession(){let session;try{session=JSON.parse(localStorage.getItem(ACTIVE_SESSION_KEY)||'null')}catch{}if(!session)return false;const cityUser=typeof session.cityUser==='string'&&session.cityUser?session.cityUser:defaults.cityUser;if(session.type==='city'){state=loadState(cityUser);$('#loginScreen').hidden=true;$('#appWorkspace').hidden=false;render();setConnectivity();return true}if(session.type==='admin'){state=loadState(cityUser);render();updateStats();renderDrivers();$('#loginScreen').hidden=true;$('#appWorkspace').hidden=true;$('#adminDialog').showModal();return true}clearActiveSession();return false}
+function restoreActiveSession(){let session;try{session=JSON.parse(localStorage.getItem(ACTIVE_SESSION_KEY)||'null')}catch{}if(!session)return false;const cityUser=typeof session.cityUser==='string'&&session.cityUser?session.cityUser:defaults.cityUser;if(session.type==='city'){state=loadState(cityUser);rememberLocalDeliveries();$('#loginScreen').hidden=true;$('#appWorkspace').hidden=false;render();setConnectivity();return true}if(session.type==='admin'){state=loadState(cityUser);render();updateStats();renderDrivers();$('#loginScreen').hidden=true;$('#appWorkspace').hidden=true;$('#adminDialog').showModal();return true}clearActiveSession();return false}
 function profileList(){try{return JSON.parse(localStorage.getItem(`${STORE}:profiles`)||'[]')}catch{return []}}
 function loadState(user=defaults.cityUser){try{const saved=localStorage.getItem(`${STORE}:${user}`)||(user===defaults.cityUser?localStorage.getItem(STORE):'{}');return {...defaults,...JSON.parse(saved||'{}'),cityUser:user}}catch{return {...defaults,cityUser:user}}}
-function persist(){pruneOld();localStorage.setItem(`${STORE}:${state.cityUser}`,JSON.stringify(state));const profiles=profileList();if(!profiles.some(p=>p.user===state.cityUser)){profiles.push({user:state.cityUser,city:state.city});localStorage.setItem(`${STORE}:profiles`,JSON.stringify(profiles))}else{const p=profiles.find(p=>p.user===state.cityUser);p.city=state.city;localStorage.setItem(`${STORE}:profiles`,JSON.stringify(profiles))}updateStats()}
+let localDeliveryBaseline;
+let baselineState;
+let tabRefreshPending = false;
+let tabRefreshTimer;
+
+function rememberLocalDeliveries() {
+  baselineState = state;
+  localDeliveryBaseline = new Map(state.deliveries.map(delivery => [delivery.id, structuredClone(delivery)]));
+}
+
+function mergeLocalDeliveries(stored, current, baseline) {
+  const latest = new Map(stored.map(delivery => [delivery.id,delivery]));
+  const currentIds = new Set(current.map(delivery => delivery.id));
+  for (const id of baseline.keys()) if (!currentIds.has(id)) latest.delete(id);
+  for (const delivery of current) {
+    const before = baseline.get(delivery.id);
+    if (!before) {
+      latest.set(delivery.id,delivery);
+      continue;
+    }
+    if (!latest.has(delivery.id)) continue;
+    const changed = Object.fromEntries(Object.entries(delivery).filter(
+      ([field,value]) => JSON.stringify(value) !== JSON.stringify(before[field])
+    ));
+    latest.set(delivery.id,{...latest.get(delivery.id),...changed});
+  }
+  return [...latest.values()].sort((a,b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+function refreshFromAnotherTab() {
+  clearTimeout(tabRefreshTimer);
+  if (!tabRefreshPending || $('#appWorkspace').hidden) return;
+  if (document.activeElement?.matches('#deliveryRows input, #deliveryRows select, #deliveryRows textarea, .suggestion-number-input') ||
+      document.querySelector('dialog[open], .driver-select-menu, .suggestions.show')) {
+    tabRefreshTimer = setTimeout(refreshFromAnotherTab,500);
+    return;
+  }
+  tabRefreshPending = false;
+  state = loadState(state.cityUser);
+  pruneOld();
+  rememberLocalDeliveries();
+  render();
+}
+
+function persist() {
+  pruneOld();
+  let deliveries = state.deliveries;
+  if (!$('#appWorkspace').hidden && state === baselineState) {
+    deliveries = mergeLocalDeliveries(loadState(state.cityUser).deliveries,state.deliveries,localDeliveryBaseline);
+    if (JSON.stringify(deliveries) !== JSON.stringify(state.deliveries)) {
+      tabRefreshPending = true;
+      clearTimeout(tabRefreshTimer);
+      tabRefreshTimer = setTimeout(refreshFromAnotherTab,0);
+    }
+  }
+  localStorage.setItem(`${STORE}:${state.cityUser}`,JSON.stringify({...state,deliveries}));
+  rememberLocalDeliveries();
+  const profiles = profileList();
+  const profile = profiles.find(item => item.user === state.cityUser);
+  if (profile) profile.city = state.city;
+  else profiles.push({user:state.cityUser,city:state.city});
+  localStorage.setItem(`${STORE}:profiles`,JSON.stringify(profiles));
+  updateStats();
+}
+
 function pruneOld(){const cutoff=Date.now()-90*864e5;state.deliveries=state.deliveries.filter(x=>new Date(x.createdAt).getTime()>=cutoff)}
 function money(n){return new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(n)||0)}
 function updateChangeInfo(line,p){const info=line?.querySelector('.change-info');if(!info)return;if(p.method!=='Dinheiro'){info.hidden=true;info.textContent='';info.className='change-info';return}info.hidden=false;const paid=Math.round(num(p.value)*100),received=Math.round(num(p.changeFor)*100);if(received===0){info.className='change-info change-prompt';info.textContent='Troco para'}else if(received===paid){info.className='change-info change-even';info.textContent='Trocado'}else if(received>paid){info.className='change-info change-positive';info.textContent=`Troco: ${money((received-paid)/100)}`}else{info.className='change-info change-error';info.textContent='Erro: valor recebido menor'}}
@@ -48,7 +112,7 @@ function stampRow(row,d){const ds=row.querySelector('.departure-stamp'),as=row.q
 function formatDuration(m){return m>=60?`${Math.floor(m/60)}h ${String(m%60).padStart(2,'0')}min`:`${m} min`}
 function renderDrivers(){const box=$('#driverList');box.innerHTML='';state.drivers.slice().sort((a,b)=>a.name.localeCompare(b.name,'pt-BR',{sensitivity:'base'})).forEach(d=>{const el=document.createElement('div');el.className='driver-item';el.innerHTML=`<span>${escapeHtml(d.name)}<span class="driver-kind">${d.outsourced?'Terceirizado':'Cadastrado'}</span></span><button class="driver-remove">Remover</button>`;el.querySelector('button').onclick=()=>{state.drivers=state.drivers.filter(x=>x.id!==d.id);persist();render()};box.append(el)});if(!state.drivers.length)box.innerHTML='<div class="driver-item" style="color:#91a097">Nenhum entregador cadastrado ainda.</div>'}
 function renderLogin(){$('#cityPicker').open=false;const box=$('#cityChoices'),profiles=profileList();if(!profiles.some(p=>p.user===defaults.cityUser))profiles.unshift({user:defaults.cityUser,city:defaults.city});box.innerHTML='';profiles.forEach(p=>{const b=document.createElement('button');b.className='city-choice';b.innerHTML=`<span>${escapeHtml(p.city)}</span><span>→</span>`;b.onclick=()=>enterCity(p.user);box.append(b)});if(!profiles.length)box.innerHTML='<p class="login-hint">Nenhuma cidade cadastrada. Entre como administrador.</p>'}
-function enterCity(user){persist();state=loadState(user);saveActiveSession('city',user);$('#loginScreen').hidden=true;$('#appWorkspace').hidden=false;render();setConnectivity()}
+function enterCity(user){state=loadState(user);rememberLocalDeliveries();tabRefreshPending=false;saveActiveSession('city',user);$('#loginScreen').hidden=true;$('#appWorkspace').hidden=false;render();setConnectivity()}
 async function passwordHash(value){const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value));return [...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 
 
@@ -340,7 +404,14 @@ function setConnectivity() {
   status.dataset.online = String(online);
   $('#syncStatusLabel').textContent = online ? 'Online' : 'Offline pronto';
 }
-window.addEventListener('online',setConnectivity);window.addEventListener('offline',setConnectivity);window.addEventListener('focus',()=>{if(!$('#appWorkspace').hidden){state=loadState(state.cityUser);pruneOld();persist();render()}});
+window.addEventListener('online',setConnectivity);window.addEventListener('offline',setConnectivity);window.addEventListener('storage', event => {
+  if (event.storageArea !== localStorage) return;
+  if (event.key === STORE+':profiles' && !$('#loginScreen').hidden) renderLogin();
+  if (event.key === STORE+':'+state.cityUser && !$('#appWorkspace').hidden) {
+    tabRefreshPending = true;
+    refreshFromAnotherTab();
+  }
+});
 renderLogin();render();setConnectivity();restoreActiveSession();
 setInterval(()=>{$$('.delivery-row').forEach(row=>{const d=getDelivery(row);if(d?.departure&&!d.arrival)stampRow(row,d)});updateStats()},15000);
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
