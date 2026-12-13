@@ -115,6 +115,41 @@ function renderLogin(){$('#cityPicker').open=false;const box=$('#cityChoices'),p
 function enterCity(user){state=loadState(user);rememberLocalDeliveries();tabRefreshPending=false;saveActiveSession('city',user);$('#loginScreen').hidden=true;$('#appWorkspace').hidden=false;render();setConnectivity()}
 async function passwordHash(value){const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value));return [...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 
+const sharedAdminKey = 'entrega-admin-drive-verifier';
+const localAdminKey = 'entrega-admin-pass-hash';
+
+function isSharedAdminVerifier(value) {
+  return value?.version === 1 && /^[0-9a-f]{32}$/.test(value.salt) && /^[0-9a-f]{64}$/.test(value.hash);
+}
+
+function sharedAdminVerifier() {
+  try {
+    const value = JSON.parse(localStorage.getItem(sharedAdminKey));
+    return isSharedAdminVerifier(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+async function deriveAdminVerifier(password, salt) {
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw',encoder.encode(password),'PBKDF2',false,['deriveBits']);
+  const bytes = Uint8Array.from(salt.match(/../g), pair => parseInt(pair,16));
+  const bits = await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:bytes,iterations:600000},key,256);
+  return Array.from(new Uint8Array(bits),byte => byte.toString(16).padStart(2,'0')).join('');
+}
+
+function configureAdminLogin() {
+  const shared = sharedAdminVerifier();
+  const configured = shared || localStorage.getItem(localAdminKey);
+  $('#adminPassLabel').firstChild.textContent = configured ? 'Senha do administrador' : 'Crie uma senha de administrador neste navegador';
+  $('#confirmPassLabel').hidden = Boolean(configured);
+  $('#submitAdminLogin').textContent = configured ? 'Entrar' : 'Definir senha e entrar';
+  $('#resetAdminPassword').hidden = !configured || Boolean(shared);
+  $('#adminLoginHint').textContent = shared ? 'Use a mesma senha de administrador configurada no Drive.' : '';
+}
+
+
 
 
 
@@ -297,9 +332,61 @@ backToTop.addEventListener('click', () => {
 });
 updateBackToTop();
 $('#filterInput').addEventListener('input',e=>{activeFilter=e.target.value.toLowerCase().trim();render()});$('#historyToggle').onclick=()=>{const periods=['day','week','month'];viewPeriod=periods[(periods.indexOf(viewPeriod)+1)%periods.length];render()};$('#openDeliveryReport').onclick=()=>{const today=todayKey(),select=$('#reportDriver'),selected=select.value;select.innerHTML='<option value="">Todos os entregadores</option>'+state.drivers.slice().sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).map(d=>'<option value="'+escapeHtml(d.id)+'">'+escapeHtml(d.name)+'</option>').join('');if(state.drivers.some(d=>d.id===selected))select.value=selected;$('#reportStartDate').value=today;$('#reportEndDate').value=today;$('#deliveryReportDialog').showModal()};$('#generateDeliveryReport').onclick=async()=>{const start=$('#reportStartDate').value,end=$('#reportEndDate').value,driverId=$('#reportDriver').value;if(!start||!end||start>end){await appAlert('Informe um intervalo válido.');return}const list=state.deliveries.filter(d=>d.departure&&d.arrival&&todayKey(d.createdAt)>=start&&todayKey(d.createdAt)<=end&&(!driverId||d.driverId===driverId));if(!list.length){await appAlert('Não há entregas finalizadas nesse intervalo.');return}const groups={};list.forEach(d=>{const n=driverLabel(d.driverId)||'Entregador não identificado';(groups[n]||(groups[n]=[])).push(d)});const sections=Object.keys(groups).sort((a,b)=>a.localeCompare(b,'pt-BR')).map(n=>{const items=groups[n];const entries=items.map(d=>{const payments=d.payments.map(p=>escapeHtml(p.method)+': '+money(p.value)).join(' · ');const duration=formatDuration(Math.max(0,Math.floor((new Date(d.arrival)-new Date(d.departure))/60000)));return '<li class="report-delivery-item"><div class="report-delivery-title"><strong>'+escapeHtml(d.address||'Endereço não informado')+'</strong><b>'+money(d.deliveryValue)+'</b></div><div class="report-delivery-details"><span>Data: '+new Date(d.createdAt).toLocaleDateString('pt-BR')+'</span><span>Pagamentos: '+(payments||'—')+'</span><span>Saída: '+localTime(d.departure)+'</span><span>Chegada: '+localTime(d.arrival)+'</span><span>Tempo em rota: '+duration+'</span>'+(d.note?'<span>Observação: '+escapeHtml(d.note)+'</span>':'')+'</div></li>'}).join('');return '<section class="report-driver-section"><div class="report-driver-heading"><h2>'+escapeHtml(n)+'</h2><span>'+items.length+' '+(items.length===1?'entrega':'entregas')+' · '+money(items.reduce((s,d)=>s+num(d.deliveryValue),0))+'</span></div><ul class="report-delivery-list">'+entries+'</ul></section>'}).join('');const period=new Date(start+'T12:00:00').toLocaleDateString('pt-BR')+' a '+new Date(end+'T12:00:00').toLocaleDateString('pt-BR');$('#deliveryReportContent').innerHTML='<header class="report-preview-header"><p class="eyebrow">REGISTRO DE ENTREGAS</p><h1>Entregas finalizadas</h1><p>'+escapeHtml(state.city)+' · '+period+'</p><strong>'+list.length+' '+(list.length===1?'entrega':'entregas')+' · '+Object.keys(groups).length+' '+(Object.keys(groups).length===1?'entregador':'entregadores')+' · Total: '+money(list.reduce((s,d)=>s+num(d.deliveryValue),0))+'</strong></header>'+sections;$('#deliveryReportDialog').close();$('#deliveryReportPreviewDialog').showModal()};$('#printDeliveryReport').onclick=()=>window.print();
-$('#showAdminLogin').onclick=()=>{const panel=$('#adminLogin');panel.hidden=!panel.hidden;if(!panel.hidden){const configured=!!localStorage.getItem('entrega-admin-pass-hash');$('#adminPassLabel').firstChild.textContent=configured?'Senha do administrador':'Crie uma senha de administrador neste navegador';$('#confirmPassLabel').hidden=configured;$('#adminLoginHint').textContent='A senha local deste protótipo não protege os dados contra acesso ao código público.';$('#submitAdminLogin').textContent=configured?'Entrar':'Definir senha e entrar';$('#resetAdminPassword').hidden=!configured;$('#adminPassword').value='';$('#confirmAdminPassword').value='';$('#adminPassword').focus()}};
-$('#resetAdminPassword').onclick=async()=>{if(!localStorage.getItem('entrega-admin-pass-hash'))return;if(!await appConfirm('A redefinição removerá somente a senha de administrador deste navegador. Os registros serão preservados. Deseja continuar?','Redefinir senha'))return;localStorage.removeItem('entrega-admin-pass-hash');$('#adminPassLabel').firstChild.textContent='Crie uma senha de administrador neste navegador';$('#confirmPassLabel').hidden=false;$('#submitAdminLogin').textContent='Definir senha e entrar';$('#resetAdminPassword').hidden=true;$('#adminPassword').value='';$('#confirmAdminPassword').value='';$('#adminLoginHint').textContent='A senha foi removida. Cadastre e confirme uma nova senha.';$('#adminPassword').focus()};
-$('#submitAdminLogin').onclick=async()=>{const password=$('#adminPassword').value,stored=localStorage.getItem('entrega-admin-pass-hash');if(!password){$('#adminPassword').focus();return}if(!stored){if(password.length<8){$('#adminLoginHint').textContent='Use pelo menos 8 caracteres.';return}if(password!==$('#confirmAdminPassword').value){$('#adminLoginHint').textContent='As senhas não conferem.';return}localStorage.setItem('entrega-admin-pass-hash',await passwordHash(password))}else if(await passwordHash(password)!==stored){$('#adminLoginHint').textContent='Senha incorreta.';return}state=loadState(state.cityUser);saveActiveSession('admin',state.cityUser);render();updateStats();renderDrivers();$('#loginScreen').hidden=true;$('#adminDialog').showModal()};
+$('#showAdminLogin').onclick = () => {
+  const panel = $('#adminLogin');
+  panel.hidden = !panel.hidden;
+  if (panel.hidden) return;
+  configureAdminLogin();
+  $('#adminPassword').value = '';
+  $('#confirmAdminPassword').value = '';
+  $('#adminPassword').focus();
+};
+
+$('#resetAdminPassword').onclick = async () => {
+  if (sharedAdminVerifier() || !localStorage.getItem(localAdminKey)) return;
+  if (!await appConfirm('A redefinição removerá somente a senha de administrador deste navegador. Os registros serão preservados. Deseja continuar?', 'Redefinir senha')) return;
+  if (sharedAdminVerifier()) return;
+  localStorage.removeItem(localAdminKey);
+  configureAdminLogin();
+  $('#adminPassword').value = '';
+  $('#confirmAdminPassword').value = '';
+  $('#adminLoginHint').textContent = 'A senha foi removida. Cadastre e confirme uma nova senha.';
+  $('#adminPassword').focus();
+};
+
+$('#submitAdminLogin').onclick = async () => {
+  const input = $('#adminPassword');
+  const password = input.value;
+  if (!password) {
+    input.focus();
+    return;
+  }
+  const shared = sharedAdminVerifier();
+  const stored = localStorage.getItem(localAdminKey);
+  if (shared || stored) {
+    const valid = shared ? await deriveAdminVerifier(password,shared.salt) === shared.hash : await passwordHash(password) === stored;
+    if (!valid) {
+      $('#adminLoginHint').textContent = 'Senha incorreta.';
+      return;
+    }
+  } else {
+    if (password.length < 8 || password !== $('#confirmAdminPassword').value) {
+      $('#adminLoginHint').textContent = password.length < 8 ? 'Use pelo menos 8 caracteres.' : 'As senhas não conferem.';
+      return;
+    }
+    localStorage.setItem(localAdminKey,await passwordHash(password));
+  }
+  input.value = '';
+  $('#confirmAdminPassword').value = '';
+  state = loadState(state.cityUser);
+  saveActiveSession('admin',state.cityUser);
+  render();
+  updateStats();
+  renderDrivers();
+  $('#loginScreen').hidden = true;
+  $('#adminDialog').showModal();
+};
+
 $('#adminDialog').addEventListener('close',()=>{if($('#appWorkspace').hidden){clearActiveSession();$('#loginScreen').hidden=false;renderLogin();$('#adminPassword').value=''}});
 $('#leaveWorkspace').onclick=async()=>{
   if (!await appConfirm('Deseja sair do perfil de '+state.city+'?', 'Confirmar saída')) return;

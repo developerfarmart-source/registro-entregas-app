@@ -183,6 +183,9 @@ async function enterWithDrive(button, status, restore) {
     status.textContent = 'Aguardando autorização da conta Google…';
     const token = await requestDriveToken(restore ? farmartDriveClientId : driveClient.value.trim() || farmartDriveClientId);
     if (loginScreen.hidden) return;
+    const verifier = await readSharedAdmin(token.value);
+    if (loginScreen.hidden) return;
+    if (verifier) installSharedAdmin(verifier);
     if (restore) {
       const {backup,date} = await readLatestDriveBackup(token.value);
       if (loginScreen.hidden) return;
@@ -223,15 +226,15 @@ function prepareDriveAccess() {
 driveClient.addEventListener('change',prepareDriveAccess);
 document.querySelector('[data-tab="settings"]').addEventListener('click',prepareDriveAccess);
 
-async function runDriveOperation(operation) {
+async function runDriveOperation(operation, status = driveStatus) {
   const clientId = driveClient.value.trim();
   if (!/^[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/.test(clientId)) {
-    driveStatus.textContent = 'Informe o ID de cliente OAuth do tipo Aplicativo da Web.';
+    status.textContent = 'Informe o ID de cliente OAuth do tipo Aplicativo da Web.';
     driveClient.focus();
     return;
   }
   if (!navigator.onLine) {
-    driveStatus.textContent = 'Conecte-se à internet para acessar o Google Drive.';
+    status.textContent = 'Conecte-se à internet para acessar o Google Drive.';
     return;
   }
   driveUpload.disabled = driveRestore.disabled = driveAuto.disabled = document.getElementById('driveSync').disabled = true;
@@ -239,14 +242,14 @@ async function runDriveOperation(operation) {
     localStorage.setItem(driveClientKey,clientId);
     if (!window.google?.accounts?.oauth2) {
       await loadDriveIdentity();
-      driveStatus.textContent = 'Acesso ao Google pronto. Clique novamente para escolher a conta.';
+      status.textContent = 'Acesso ao Google pronto. Clique novamente para escolher a conta.';
       return;
     }
-    driveStatus.textContent = 'Aguardando autorização da conta Google…';
+    status.textContent = 'Aguardando autorização da conta Google…';
     const token = await requestDriveToken(clientId);
     await operation(token);
   } catch (error) {
-    driveStatus.textContent = error.message || 'O Google Drive está indisponível.';
+    status.textContent = error.message || 'O Google Drive está indisponível.';
   } finally {
     driveUpload.disabled = driveRestore.disabled = driveAuto.disabled = document.getElementById('driveSync').disabled = false;
   }
@@ -299,3 +302,78 @@ driveRestore.onclick = () => runDriveOperation(token => restoreBackupFromDrive(t
 setInterval(runAutomaticBackup,60_000);
 window.addEventListener('online',runAutomaticBackup);
 
+
+const adminDriveKind = 'registro-entregas-admin-v1';
+
+async function readSharedAdmin(token) {
+  const query = new URLSearchParams({
+    spaces:'appDataFolder',
+    q:"trashed = false and appProperties has { key='kind' and value='"+adminDriveKind+"' }",
+    orderBy:'createdTime asc',
+    pageSize:'1',
+    fields:'files(id)'
+  });
+  const {files} = await driveFetch(driveRoot+'/files?'+query,token);
+  if (!files?.length) return null;
+  const verifier = await driveFetch(driveRoot+'/files/'+encodeURIComponent(files[0].id)+'?alt=media',token);
+  if (!isSharedAdminVerifier(verifier)) throw new Error('A configuração da senha no Drive é inválida.');
+  return verifier;
+}
+
+function installSharedAdmin(verifier) {
+  localStorage.setItem(sharedAdminKey,JSON.stringify(verifier));
+  if (!$('#adminLogin').hidden) configureAdminLogin();
+}
+
+async function saveSharedAdmin(token,verifier) {
+  const metadata = {name:'registro-entregas-admin.json',parents:['appDataFolder'],
+    mimeType:'application/json',appProperties:{kind:adminDriveKind}};
+  const boundary = 'entrega_admin_'+crypto.randomUUID();
+  const body = '--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(metadata)+
+    '\r\n--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(verifier)+'\r\n--'+boundary+'--\r\n';
+  await driveFetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',token,{
+    method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body
+  });
+}
+
+const shareAdminButton = $('#shareAdminPassword');
+const sharedAdminStatus = $('#sharedAdminStatus');
+
+shareAdminButton.onclick = async () => {
+  const field = $('#sharedAdminPassword');
+  const password = field.value;
+  const shared = sharedAdminVerifier();
+  const legacy = localStorage.getItem(localAdminKey);
+  if (!password || (!shared && !legacy)) {
+    sharedAdminStatus.textContent = 'Informe a senha de administrador deste navegador.';
+    field.focus();
+    return;
+  }
+  const valid = shared ? await deriveAdminVerifier(password,shared.salt) === shared.hash : await passwordHash(password) === legacy;
+  if (!valid) {
+    sharedAdminStatus.textContent = 'A senha informada não confere.';
+    field.focus();
+    return;
+  }
+  field.value = '';
+  shareAdminButton.disabled = true;
+  try {
+    await runDriveOperation(async ({value:token}) => {
+      if (!driveAdmin.open) return;
+      const existing = await readSharedAdmin(token);
+      if (existing) {
+        installSharedAdmin(existing);
+        sharedAdminStatus.textContent = 'A senha já configurada no Drive foi aplicada neste navegador.';
+        return;
+      }
+      const salt = Array.from(crypto.getRandomValues(new Uint8Array(16)),byte => byte.toString(16).padStart(2,'0')).join('');
+      const verifier = {version:1,salt,hash:await deriveAdminVerifier(password,salt)};
+      if (!driveAdmin.open) return;
+      await saveSharedAdmin(token,verifier);
+      installSharedAdmin(await readSharedAdmin(token) || verifier);
+      sharedAdminStatus.textContent = 'Senha de administrador configurada no Google Drive.';
+    },sharedAdminStatus);
+  } finally {
+    shareAdminButton.disabled = false;
+  }
+};
