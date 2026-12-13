@@ -377,3 +377,6 @@ body:has(> .suggestions.show) #appWorkspace { padding-bottom: 200px; }
 #driveLoginStatus:not(:empty) { margin-top: 8px; }
 
 .login-card[hidden] { display: none; }
+
+#driveReconnect { margin-top: 12px; }
+#driveReconnectStatus:empty { display: none; }

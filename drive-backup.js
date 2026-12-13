@@ -6,6 +6,8 @@ const driveLoginCard = document.getElementById('driveLoginCard');
 const farmartDriveClientId = '941338212798-vlfd8rs0rr94g4cqvbgn46c1pts45jnt.apps.googleusercontent.com';
 const driveLogin = document.getElementById('driveLogin');
 const driveLoginStatus = document.getElementById('driveLoginStatus');
+const driveReconnect = document.getElementById('driveReconnect');
+const driveReconnectStatus = document.getElementById('driveReconnectStatus');
 const loginScreen = document.getElementById('loginScreen');
 const backupKind = 'registro-entregas-backup-v1';
 const driveStatus = document.getElementById('driveBackupStatus');
@@ -166,40 +168,54 @@ async function restoreBackupFromDrive(token) {
   driveStatus.textContent = 'Backup restaurado neste navegador.';
 }
 
-driveLogin.onclick = async () => {
+async function enterWithDrive(button, status, restore) {
   if (!navigator.onLine) {
-    driveLoginStatus.textContent = 'Conecte-se à internet para restaurar os perfis.';
+    status.textContent = 'Conecte-se à internet para acessar o Google Drive.';
     return;
   }
-  driveLogin.disabled = true;
+  button.disabled = true;
   try {
     if (!window.google?.accounts?.oauth2) {
       await loadDriveIdentity();
-      driveLoginStatus.textContent = 'Clique novamente em Entrar com Google para escolher a conta.';
+      status.textContent = 'Clique novamente em Entrar com Google para escolher a conta.';
       return;
     }
-    driveLoginStatus.textContent = 'Aguardando autorização da conta Google…';
-    const {value} = await requestDriveToken(farmartDriveClientId);
-    const {backup,date} = await readLatestDriveBackup(value);
+    status.textContent = 'Aguardando autorização da conta Google…';
+    const token = await requestDriveToken(restore ? farmartDriveClientId : driveClient.value.trim() || farmartDriveClientId);
     if (loginScreen.hidden) return;
-    const hasLocalProfiles = profileList().length > 0 ||
-      localStorage.getItem(STORE+':'+defaults.cityUser) !== null || localStorage.getItem(STORE) !== null;
-    if (hasLocalProfiles && !await confirmDriveRestore(date)) {
-      driveLoginStatus.textContent = 'Restauração cancelada.';
-      return;
+    if (restore) {
+      const {backup,date} = await readLatestDriveBackup(token.value);
+      if (loginScreen.hidden) return;
+      const hasLocalProfiles = profileList().length > 0 ||
+        localStorage.getItem(STORE+':'+defaults.cityUser) !== null || localStorage.getItem(STORE) !== null;
+      if (hasLocalProfiles && !await confirmDriveRestore(date)) {
+        status.textContent = 'Restauração cancelada.';
+        return;
+      }
+      if (loginScreen.hidden) return;
+      restoreDriveProfiles(backup);
     }
-    if (loginScreen.hidden) return;
-    restoreDriveProfiles(backup);
-    const cityPicker = document.getElementById('cityPicker');
-    cityPicker.open = true;
-    cityPicker.querySelector('summary').focus();
+    const picker = document.getElementById('cityPicker');
+    try {
+      await startDeliverySync(token);
+      driveReconnectStatus.textContent = document.getElementById('driveSyncStatus').textContent;
+    } catch (error) {
+      driveReconnectStatus.textContent = error.message || 'Não foi possível ativar a sincronização.';
+    }
+    if (!loginScreen.hidden) {
+      picker.open = true;
+      picker.querySelector('summary').focus();
+    }
   } catch (error) {
-    driveLoginStatus.textContent = error.message || 'Não foi possível restaurar os perfis.';
+    status.textContent = error.message || 'Não foi possível acessar o Google Drive.';
   } finally {
-    driveLogin.disabled = false;
+    button.disabled = false;
   }
-};
-if (navigator.onLine && !loginScreen.hidden && !driveLoginCard.hidden) loadDriveIdentity().catch(() => {});
+}
+
+driveLogin.onclick = () => enterWithDrive(driveLogin,driveLoginStatus,true);
+driveReconnect.onclick = () => enterWithDrive(driveReconnect,driveReconnectStatus,false);
+if (navigator.onLine && !loginScreen.hidden) loadDriveIdentity().catch(() => {});
 
 function prepareDriveAccess() {
   if (navigator.onLine && driveClient.value.trim()) loadDriveIdentity().catch(() => {});

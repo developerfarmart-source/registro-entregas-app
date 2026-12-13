@@ -180,21 +180,24 @@ function stopDeliverySync(message) {
   syncStatus.textContent = message;
 }
 
+async function startDeliverySync(token) {
+  const result = await driveFetch(driveRoot+'/about?fields=user(permissionId)',token.value);
+  const account = result.user?.permissionId;
+  if (!account) throw new Error('Não foi possível identificar a conta Google usada na sincronização.');
+  syncFiles.clear();
+  syncSession = {...token,key:'entrega-sync:'+account};
+  syncButton.textContent = 'Desativar sincronização de entregas';
+  await syncDeliveries();
+  return Boolean(syncSession);
+}
+
 syncButton.onclick = () => {
   if (syncSession) {
     stopDeliverySync('Sincronização desativada neste navegador.');
     return;
   }
   runDriveOperation(async token => {
-    if (!driveAdmin.open) return;
-    const result = await driveFetch(driveRoot+'/about?fields=user(permissionId)',token.value);
-    if (!driveAdmin.open) return;
-    const account = result.user?.permissionId;
-    if (!account) throw new Error('Não foi possível identificar a conta Google usada na sincronização.');
-    syncFiles.clear();
-    syncSession = {...token,key:'entrega-sync:'+account};
-    syncButton.textContent = 'Desativar sincronização de entregas';
-    await syncDeliveries();
+    if (driveAdmin.open) await startDeliverySync(token);
   });
 };
 
