@@ -8,6 +8,11 @@ const driveUpload = document.getElementById('driveUpload');
 const driveRestore = document.getElementById('driveRestore');
 const driveAdmin = document.getElementById('adminDialog');
 let identityLoaded;
+let autoToken;
+let autoBusy = false;
+let lastBackupProfiles;
+const driveAuto = document.getElementById('driveAuto');
+
 
 driveClient.value = localStorage.getItem(driveClientKey) || '';
 
@@ -39,7 +44,7 @@ function requestDriveToken(clientId) {
           reject(new Error('A conta Google não autorizou o acesso ao backup.'));
           return;
         }
-        resolve(response.access_token);
+        resolve({value:response.access_token, expiresAt:Date.now()+Number(response.expires_in || 3600)*1000});
       },
       error_callback: () => reject(new Error('A janela de acesso ao Google foi fechada ou bloqueada.'))
     });
@@ -52,7 +57,7 @@ async function driveFetch(url, token, options = {}) {
     ...options,
     headers: {...options.headers, Authorization:'Bearer '+token}
   });
-  if (!response.ok) throw new Error('Não foi possível acessar o backup no Google Drive (HTTP '+response.status+').');
+  if (!response.ok) throw Object.assign(new Error('Não foi possível acessar o backup no Google Drive (HTTP '+response.status+').'),{status:response.status});
   return response.json();
 }
 
@@ -101,9 +106,7 @@ function restoreDriveProfiles(backup) {
   renderLogin();
 }
 
-async function saveBackupToDrive(token) {
-  if (!driveAdmin.open) return;
-  const backup = buildDriveBackup();
+async function saveBackupToDrive(token, backup = buildDriveBackup()) {
   const metadata = {name:'registro-entregas-'+backup.createdAt+'.json',parents:['appDataFolder'],mimeType:'application/json',appProperties:{kind:backupKind}};
   const boundary = 'entrega_'+crypto.randomUUID();
   const body = '--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(metadata)+
@@ -111,7 +114,7 @@ async function saveBackupToDrive(token) {
   await driveFetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',token,{
     method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body
   });
-  driveStatus.textContent = 'Backup salvo no Google Drive ('+backup.profiles.length+' perfis).';
+  driveStatus.textContent = 'Backup salvo no Google Drive às '+new Date().toLocaleTimeString('pt-BR')+' ('+backup.profiles.length+' perfis).';
 }
 
 async function restoreBackupFromDrive(token) {
@@ -154,7 +157,7 @@ async function runDriveOperation(operation) {
     driveStatus.textContent = 'Conecte-se à internet para acessar o Google Drive.';
     return;
   }
-  driveUpload.disabled = driveRestore.disabled = true;
+  driveUpload.disabled = driveRestore.disabled = driveAuto.disabled = true;
   try {
     localStorage.setItem(driveClientKey,clientId);
     if (!window.google?.accounts?.oauth2) {
@@ -168,9 +171,54 @@ async function runDriveOperation(operation) {
   } catch (error) {
     driveStatus.textContent = error.message || 'O Google Drive está indisponível.';
   } finally {
-    driveUpload.disabled = driveRestore.disabled = false;
+    driveUpload.disabled = driveRestore.disabled = driveAuto.disabled = false;
   }
 }
 
-driveUpload.onclick = () => runDriveOperation(saveBackupToDrive);
-driveRestore.onclick = () => runDriveOperation(restoreBackupFromDrive);
+async function runAutomaticBackup() {
+  if (!autoToken || autoBusy || !navigator.onLine) return;
+  if (Date.now() >= autoToken.expiresAt) {
+    stopAutomaticBackup('Autorização expirada. Clique em Ativar backup automático para continuar.');
+    return;
+  }
+  const backup = buildDriveBackup();
+  const snapshot = JSON.stringify(backup.profiles);
+  if (snapshot === lastBackupProfiles) return;
+  autoBusy = true;
+  try {
+    await saveBackupToDrive(autoToken.value,backup);
+    lastBackupProfiles = snapshot;
+  } catch (error) {
+    if (error.status === 401 || error.status === 403) stopAutomaticBackup('Autorize o Google Drive novamente para continuar.');
+    else if (autoToken) driveStatus.textContent = 'Backup automático indisponível. O app tentará novamente.';
+  } finally {
+    autoBusy = false;
+  }
+}
+
+function stopAutomaticBackup(message) {
+  autoToken = undefined;
+  lastBackupProfiles = undefined;
+  driveAuto.textContent = 'Ativar backup automático';
+  driveStatus.textContent = message;
+}
+
+driveAuto.onclick = () => {
+  if (autoToken) {
+    stopAutomaticBackup('Backup automático desativado.');
+    return;
+  }
+  runDriveOperation(async token => {
+    if (!driveAdmin.open) return;
+    autoToken = token;
+    driveAuto.textContent = 'Desativar backup automático';
+    await runAutomaticBackup();
+  });
+};
+driveUpload.onclick = () => runDriveOperation(async token => {
+  if (driveAdmin.open) await saveBackupToDrive(token.value);
+});
+driveRestore.onclick = () => runDriveOperation(token => restoreBackupFromDrive(token.value));
+setInterval(runAutomaticBackup,60_000);
+window.addEventListener('online',runAutomaticBackup);
+
