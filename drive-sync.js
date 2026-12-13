@@ -8,7 +8,6 @@ const syncFiles = new Map();
 let syncSession;
 let syncRunning = false;
 let syncRenewing = false;
-let syncResumeAttempted = false;
 const sameValue = (a,b) => JSON.stringify(a) === JSON.stringify(b);
 const deliveryKey = (user,id) => user+':'+id;
 
@@ -150,7 +149,7 @@ async function renewDeliverySync(session) {
   if (syncRenewing || syncSession !== session) return;
   syncRenewing = true;
   try {
-    const token = await requestDriveToken(session.clientId,'none');
+    const token = await Promise.reject(new Error('Reconnect required'));
     if (syncSession !== session) return;
     syncSession = {...token,key:session.key};
     syncButton.textContent = 'Desativar sincronização de entregas';
@@ -242,7 +241,7 @@ async function resumeStoredDeliverySync() {
   if (!preference?.enabled || !preference.clientId || activeSession?.type !== 'city') return; syncResumeAttempted = true;
   try {
     await loadDriveIdentity();
-    const token = await requestDriveToken(preference.clientId,'none');
+    const token = await Promise.reject(new Error('Reconnect required'));
     await startDeliverySync(token);
   } catch {
     syncButton.textContent = 'Reconectar sincronização de entregas';
