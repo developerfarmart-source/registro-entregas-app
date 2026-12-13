@@ -323,3 +323,14 @@
 .login-welcome > p:not(.eyebrow) { color: #fff; }
 .login-footer { border-top-color: #ffffff66; }
 .login-favicon { display: block; align-self: center; flex: none; margin-top: 22px; object-fit: contain; }
+
+.city-picker { margin-top: 15px; }
+.city-picker > summary {
+  padding: 12px;
+  border: 1px solid #cfded4;
+  border-radius: 8px;
+  color: #175b43;
+  font-weight: 650;
+  cursor: pointer;
+}
+.city-picker > summary:hover { background: #f4faf6; }
