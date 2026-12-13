@@ -155,7 +155,7 @@ async function renewDeliverySync(session) {
   if (syncRenewing || syncSession !== session) return;
   syncRenewing = true;
   try {
-    const token = await Promise.reject(new Error('Reconnect required'));
+    const token = await requestDriveToken(session.clientId,'sync');
     if (syncSession !== session) return;
     syncSession = {...token,key:session.key};
     syncButton.textContent = 'Desativar sincronização de entregas';
@@ -246,8 +246,12 @@ async function resumeStoredDeliverySync() {
   } catch { return; }
   if (!preference?.enabled || !preference.clientId || activeSession?.type !== 'city') return; syncResumeAttempted = true;
   try {
-    await loadDriveIdentity();
-    const token = await Promise.reject(new Error('Reconnect required'));
+    if (!localStorage.getItem(driveAuthSessionKey)) {
+      syncButton.textContent = 'Reconectar sincronização de entregas';
+      syncStatus.textContent = 'A autorização Google precisa ser refeita neste navegador. Clique para conectar sem pop-up.';
+      return;
+    }
+    const token = await requestDriveToken(preference.clientId,'sync');
     await startDeliverySync(token);
   } catch {
     syncButton.textContent = 'Reconectar sincronização de entregas';
@@ -298,7 +302,7 @@ syncHeaderButton?.addEventListener('click',() => {
   void runDriveOperation(async token => {
     await startDeliverySync(token);
     updateSyncHeaderButton();
-  },syncStatus).finally(() => { syncHeaderButton.disabled = false; updateSyncHeaderButton(); });
+  },syncStatus,'sync').finally(() => { syncHeaderButton.disabled = false; updateSyncHeaderButton(); });
 });
 setInterval(updateSyncHeaderButton,1000);
 updateSyncHeaderButton();
