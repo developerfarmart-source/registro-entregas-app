@@ -350,7 +350,7 @@
 
 .back-to-top {
   position: fixed;
-  inset-inline-start: max(16px, env(safe-area-inset-left));
+  inset-inline-end: max(16px, env(safe-area-inset-right));
   inset-block-end: max(16px, env(safe-area-inset-bottom));
   z-index: 4;
   display: inline-flex;
@@ -358,15 +358,15 @@
   gap: 8px;
   min-height: 42px;
   padding: 0 14px;
-  border: 1px solid #174c35;
+  border: 1px solid #087a2b;
   border-radius: 8px;
-  background: #175b43;
+  background: #0b9636;
   color: #fff;
   font: 700 11px 'DM Sans', sans-serif;
   cursor: pointer;
   box-shadow: 0 3px 12px #17231f33;
 }
 .back-to-top[hidden] { display: none; }
-.back-to-top:hover { background: #124b37; }
+.back-to-top:hover { background: #087a2b; }
 .back-to-top:focus-visible { outline: 2px solid #0b9636; outline-offset: 3px; }
 .back-to-top span { font-size: 17px; }
