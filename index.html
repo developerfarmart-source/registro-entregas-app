@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="styles.css?v=88">
   <title>Registro de Entregas</title>
 <style>.toolbar-title{white-space:nowrap}.page-heading .eyebrow{font-size:11px;color:#000}.topbar .brand-copy{flex-direction:row;align-items:center;gap:14px}.topbar .brand .brand-copy small{margin-top:0}@media(max-width:800px){.topbar .brand-copy{gap:6px}.topbar .brand .brand-copy small{font-size:7px}}.register-delivery-button{background:#b4232f;box-shadow:0 5px 12px #b4232f30}.register-delivery-button:hover{background:#921b25} .install-button{border:0;border-radius:8px;background:#fff;color:#176b35;padding:9px 12px;font:700 11px "DM Sans",sans-serif;cursor:pointer;box-shadow:0 2px 8px #0b532722}.install-button:hover{background:#eaf5ee}@media(max-width:700px){.install-button{padding:8px;font-size:10px}}
+@keyframes cloud-alert{50%{background:#ff1010;box-shadow:0 0 14px #ff0800;color:#fff}}.cloud-action{border:1px solid #ffffff45;border-radius:999px;background:#0a8733;color:#fff;padding:8px 11px;font:700 11px "DM Sans",sans-serif;white-space:nowrap;cursor:pointer;box-shadow:0 2px 8px #06431c30}.cloud-action-off{background:#b4232f;animation:cloud-alert .8s steps(2,end) infinite}.cloud-action-on{background:#b7f328;color:#17431e;animation:none;box-shadow:0 2px 8px #072e1635}.cloud-action:focus-visible{outline:2px solid #fff;outline-offset:2px}@media(max-width:900px){.cloud-action{padding:6px 8px;font-size:9px}}@media(max-width:600px){.topbar{height:auto;min-height:58px}.top-actions{gap:5px;flex-wrap:wrap}.cloud-action{padding:5px 6px;font-size:8px}}
 </style>
 </head>
 <body>
@@ -33,7 +34,7 @@
     <header class="topbar">
       <a class="brand" href="#" aria-label="Início"><span class="brand-logo"><img src="/escala-5x2-atualizado/assets/farmart-logo.webp" alt="FarmArt"></span><span class="brand-copy"><strong>Registro de Entregas</strong><small>Desenvolvido por Gefferson Resende</small></span></a>
       <div class="top-actions"><button class="install-button" id="installApp" type="button" hidden>⇩ Instalar no PC</button>
-        <span class="city-chip"><span class="dot"></span><span id="cityName">Crateús</span></span>
+        <button class="cloud-action cloud-action-off" id="syncHeaderButton" type="button" title="Ativar sincronização entre navegadores" aria-pressed="false">⇄ Sincronização</button><button class="cloud-action cloud-action-off" id="backupHeaderButton" type="button" title="Ativar backup automático no Google Drive" aria-pressed="false">☁ Backup automático</button><span class="city-chip"><span class="dot"></span><span id="cityName">Crateús</span></span>
         <span id="syncStatus" class="sync-status" data-online="false"><i aria-hidden="true"></i> <span id="syncStatusLabel">Offline pronto</span></span>
         <button class="exit-button" id="leaveWorkspace">Sair</button>
       </div>
