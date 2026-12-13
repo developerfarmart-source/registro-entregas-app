@@ -190,12 +190,17 @@ $('#deliveryRows').addEventListener('keydown',e=>{const row=e.target.closest('tr
 document.addEventListener('keydown', event => {
   if (event.key !== 'Escape' || $('#appWorkspace').hidden || document.querySelector('dialog[open]')) return;
   const search = $('#filterInput');
-  if (!search.value && !activeFilter && !activeStatFilter) return;
+  const focusedOnFilter = document.activeElement?.matches('.stat-filter-button');
+  const hasFilters = Boolean(search.value || activeFilter || activeStatFilter);
+  if (!hasFilters && !focusedOnFilter) return;
   event.preventDefault();
-  search.value = '';
-  activeFilter = '';
-  activeStatFilter = '';
-  render();
+  if (hasFilters) {
+    search.value = '';
+    activeFilter = '';
+    activeStatFilter = '';
+    render();
+  }
+  if (focusedOnFilter) search.focus({preventScroll:true});
 });
 const backToTop = $('#backToTop');
 function updateBackToTop() {
