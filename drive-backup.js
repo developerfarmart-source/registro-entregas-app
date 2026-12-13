@@ -59,7 +59,7 @@ function forgetDriveToken(token) {
   if (connectedDrive?.token.value === token.value) connectedDrive = undefined;
 }
 
-function requestDriveToken(clientId) {
+function requestDriveToken(clientId, prompt = 'select_account') {
   return new Promise((resolve, reject) => {
     const client = google.accounts.oauth2.initTokenClient({
       client_id: clientId,
@@ -70,13 +70,13 @@ function requestDriveToken(clientId) {
           reject(new Error('A conta Google não autorizou o acesso ao backup.'));
           return;
         }
-        const token = {value:response.access_token, expiresAt:Date.now()+Number(response.expires_in || 3600)*1000};
+        const token = {value:response.access_token, expiresAt:Date.now()+Number(response.expires_in || 3600)*1000, clientId};
         connectedDrive = {clientId,token};
         resolve(token);
       },
       error_callback: () => reject(new Error('A janela de acesso ao Google foi fechada ou bloqueada.'))
     });
-    client.requestAccessToken({prompt:'select_account'});
+    client.requestAccessToken({prompt});
   });
 }
 
