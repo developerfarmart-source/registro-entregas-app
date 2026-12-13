@@ -116,6 +116,82 @@ $('#addDriver').onclick=()=>{$('#newDriverName').value='';$('#driverOutsourced')
 $('#saveDriver').onclick=()=>{const name=$('#newDriverName').value.trim();if(!name){$('#newDriverName').focus();return}state.drivers.push({id:crypto.randomUUID(),name,outsourced:$('#driverOutsourced').checked});persist();render();$('#driverDialog').close()};
 $('#cityProfile').onchange=()=>{persist();const user=$('#cityProfile').value;state=loadState(user);let savedSession;try{savedSession=JSON.parse(localStorage.getItem(ACTIVE_SESSION_KEY)||'null')}catch{}if(savedSession?.type==='admin')saveActiveSession('admin',user);render()};
 function normalizeCityUser(value){return String(value||'').trim().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').replace(/[^a-z0-9_-]/g,'')}
+const locationCities = [
+  'Abaiara', 'Acarape', 'Acaraú', 'Acopiara', 'Aiuaba', 'Alcântaras', 'Altaneira', 'Alto Santo',
+  'Amontada', 'Antonina do Norte', 'Apuiarés', 'Aquiraz', 'Aracati', 'Aracoiaba', 'Ararendá', 'Araripe',
+  'Aratuba', 'Arneiroz', 'Assaré', 'Aurora', 'Baixio', 'Banabuiú', 'Barbalha', 'Barreira',
+  'Barro', 'Barroquinha', 'Baturité', 'Beberibe', 'Bela Cruz', 'Boa Viagem', 'Brejo Santo', 'Camocim',
+  'Campos Sales', 'Canindé', 'Capistrano', 'Caridade', 'Cariré', 'Caririaçu', 'Cariús', 'Carnaubal',
+  'Cascavel', 'Catarina', 'Catunda', 'Caucaia', 'Cedro', 'Chaval', 'Choró', 'Chorozinho',
+  'Coreaú', 'Crateús', 'Crato', 'Croatá', 'Cruz', 'Deputado Irapuan Pinheiro', 'Ereré', 'Eusébio',
+  'Farias Brito', 'Forquilha', 'Fortaleza', 'Fortim', 'Frecheirinha', 'General Sampaio', 'Graça', 'Granja',
+  'Granjeiro', 'Groaíras', 'Guaiúba', 'Guaraciaba do Norte', 'Guaramiranga', 'Hidrolândia', 'Horizonte', 'Ibaretama',
+  'Ibiapina', 'Ibicuitinga', 'Icapuí', 'Icó', 'Iguatu', 'Independência', 'Ipaporanga', 'Ipaumirim',
+  'Ipu', 'Ipueiras', 'Iracema', 'Irauçuba', 'Itaiçaba', 'Itaitinga', 'Itapajé', 'Itapipoca',
+  'Itapiúna', 'Itarema', 'Itatira', 'Jaguaretama', 'Jaguaribara', 'Jaguaribe', 'Jaguaruana', 'Jardim',
+  'Jati', 'Jijoca de Jericoacoara', 'Juazeiro do Norte', 'Jucás', 'Lavras da Mangabeira', 'Limoeiro do Norte', 'Madalena', 'Maracanaú',
+  'Maranguape', 'Marco', 'Martinópole', 'Massapê', 'Mauriti', 'Meruoca', 'Milagres', 'Milhã',
+  'Miraíma', 'Missão Velha', 'Mombaça', 'Monsenhor Tabosa', 'Morada Nova', 'Moraújo', 'Morrinhos', 'Mucambo',
+  'Mulungu', 'Nova Olinda', 'Nova Russas', 'Novo Oriente', 'Ocara', 'Orós', 'Pacajus', 'Pacatuba',
+  'Pacoti', 'Pacujá', 'Palhano', 'Palmácia', 'Paracuru', 'Paraipaba', 'Parambu', 'Paramoti',
+  'Pedra Branca', 'Penaforte', 'Pentecoste', 'Pereiro', 'Pindoretama', 'Piquet Carneiro', 'Pires Ferreira', 'Poranga',
+  'Porteiras', 'Potengi', 'Potiretama', 'Quiterianópolis', 'Quixadá', 'Quixelô', 'Quixeramobim', 'Quixeré',
+  'Redenção', 'Reriutaba', 'Russas', 'Saboeiro', 'Salitre', 'Santana do Acaraú', 'Santana do Cariri', 'Santa Quitéria',
+  'São Benedito', 'São Gonçalo do Amarante', 'São João do Jaguaribe', 'São Luís do Curu', 'Senador Pompeu', 'Senador Sá', 'Sobral', 'Solonópole',
+  'Tabuleiro do Norte', 'Tamboril', 'Tarrafas', 'Tauá', 'Tejuçuoca', 'Tianguá', 'Trairi', 'Tururu',
+  'Ubajara', 'Umari', 'Umirim', 'Uruburetama', 'Uruoca', 'Varjota', 'Várzea Alegre', 'Viçosa do Ceará',
+];
+
+function cityLocationSuggestions(value) {
+  const query = normalizeSearch(value.split(',')[0]).trim();
+  if (query.length < 2) return [];
+  return locationCities.filter(city => normalizeSearch(city).startsWith(query)).slice(0, 6)
+    .map(city => city+', Ceará, Brasil');
+}
+
+function setupCityLocationSuggestions() {
+  const input = $('#cityMapLocation');
+  const list = $('#cityLocationSuggestions');
+  const field = input.closest('.city-location-field');
+
+  function close() {
+    list.hidden = true;
+  }
+
+  function show() {
+    const suggestions = cityLocationSuggestions(input.value);
+    list.replaceChildren(...suggestions.map(location => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = location;
+      button.onclick = () => {
+        input.value = location;
+        input.focus();
+        close();
+      };
+      return button;
+    }));
+    list.hidden = !suggestions.length;
+  }
+
+  input.addEventListener('input', show);
+  input.addEventListener('focus', show);
+  field.addEventListener('focusout', event => {
+    if (!field.contains(event.relatedTarget)) close();
+  });
+  field.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !list.hidden) {
+      event.preventDefault();
+      input.focus();
+      close();
+    } else if (event.key === 'ArrowDown' && event.target === input && !list.hidden) {
+      event.preventDefault();
+      list.firstElementChild.focus();
+    }
+  });
+}
+
+setupCityLocationSuggestions();
 function suggestCityMapLocation(){const city=$('#configCity').value.trim(),user=normalizeCityUser($('#cityUser').value),newUser=user&&user!==state.cityUser&&!profileList().some(profile=>profile.user===user),cityChanged=city&&city!==state.city;if((newUser||cityChanged)&&$('#cityMapLocation').value.trim()===state.mapCity)$('#cityMapLocation').value=city?city+', Brasil':''}
 $('#configCity').addEventListener('input',suggestCityMapLocation);$('#cityUser').addEventListener('input',suggestCityMapLocation);
 $('#saveCity').onclick=async()=>{const city=$('#configCity').value.trim()||'Minha cidade',user=normalizeCityUser($('#cityUser').value);if(!user){await appAlert('Informe um nome válido para o usuário da cidade.');$('#cityUser').focus();return}const existing=profileList().find(profile=>profile.user===user);if(user!==state.cityUser&&existing){if(!await appConfirm('O usuário “'+user+'” já existe. Abrir esse perfil sem sobrescrever os dados?','Abrir perfil'))return;state=loadState(user);saveActiveSession('admin',user);render();await appAlert('Perfil aberto. Os dados existentes foram mantidos.');return}const location=$('#cityMapLocation').value.trim()||city+', Brasil';if(user!==state.cityUser)state={...defaults,city,cityUser:user,mapCity:location,mapEnabled:$('#mapToggle').checked,drivers:[],deliveries:[],addresses:[]};state.city=city;state.cityUser=user;state.mapCity=location;state.mapEnabled=$('#mapToggle').checked;$('#cityUser').value=user;persist();saveActiveSession('admin',user);render();renderLogin();await appAlert('Perfil local salvo com sua localização. Os dados ficam separados por usuário neste dispositivo.')};

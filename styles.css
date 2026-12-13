@@ -304,3 +304,9 @@
 /* Sombra leve nos controles de busca e nos botões ao lado */
 .toolbar-tools .search-box,.toolbar-tools .icon-button,.toolbar-tools .report-pdf-button{box-shadow:0 2px 8px rgba(23,35,31,.09)}
 .toolbar-tools .search-box:focus-within,.toolbar-tools .icon-button:hover,.toolbar-tools .report-pdf-button:hover{box-shadow:0 3px 10px rgba(23,35,31,.13)}
+
+.city-location-field { margin: 14px 0; }
+.city-location-field .field-label { margin: 0; }
+.city-location-suggestions { margin-top: 4px; border: 1px solid #dce7df; border-radius: 8px; }
+.city-location-suggestions button { display: block; width: 100%; padding: 10px 12px; border: 0; background: transparent; text-align: left; color: inherit; cursor: pointer; }
+.city-location-suggestions button:hover, .city-location-suggestions button:focus-visible { background: #eaf5ed; }
