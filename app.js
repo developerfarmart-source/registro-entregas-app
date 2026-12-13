@@ -528,3 +528,33 @@ async function removeOutsourcedDriver(id){const driver=state.drivers.find(item=>
 function renderDrivers(){const box=$('#driverList');if(!box)return;box.innerHTML='';state.drivers.forEach(driver=>{const item=document.createElement('div');item.className='driver-item';const label=document.createElement('span');label.textContent=driver.name;const kind=document.createElement('span');kind.className='driver-kind';kind.textContent=driver.outsourced?'Terceirizado':'Cadastrado';label.append(kind);item.append(label);const remove=document.createElement('button');remove.className='driver-remove'+(driver.outsourced?' trash':'');remove.type='button';remove.title=driver.outsourced?'Excluir terceirizado':'Remover entregador';remove.setAttribute('aria-label',remove.title+' '+driver.name);remove.textContent=driver.outsourced?'🗑':'Remover';remove.onclick=()=>driver.outsourced?removeOutsourcedDriver(driver.id):(state.drivers=state.drivers.filter(x=>x.id!==driver.id),state.deliveries.forEach(delivery=>{if(delivery.driverId===driver.id)delivery.driverId=''}),persist(),render());item.append(remove);box.append(item)});if(!state.drivers.length){const empty=document.createElement('div');empty.className='driver-item';empty.style.color='#91a097';empty.textContent='Nenhum entregador cadastrado ainda.';box.append(empty)}const add=document.createElement('button');add.type='button';add.className='driver-add-outsourced';add.textContent='+ Add Terceirizado';add.onclick=()=>requestOutsourcedDriver();box.append(add)}
 function addDriverActionsToSelect(select){if(!select||select.querySelector('[data-driver-action]'))return;const add=document.createElement('option');add.value='__add_outsourced__';add.textContent='+ Add Terceirizado';add.dataset.driverAction='add';select.append(add)}
 (function enableOutsourcedDriverActions(){const tbody=$('#deliveryRows');if(!tbody)return;const decorate=()=>tbody.querySelectorAll('.driver-select').forEach(addDriverActionsToSelect);decorate();new MutationObserver(decorate).observe(tbody,{childList:true,subtree:true});tbody.addEventListener('change',async event=>{const select=event.target;if(!select.matches('.driver-select'))return;const action=select.value;if(action!=='__add_outsourced__')return;event.preventDefault();event.stopImmediatePropagation();const row=select.closest('tr'),delivery=row&&getDelivery(row);select.value=delivery?.driverId||'';await requestOutsourcedDriver(delivery?.id||'')},true)})();
+// Exige a validação administrativa antes de encerrar um perfil de cidade.
+$('#leaveWorkspace').onclick=async()=>{
+  if (!await appConfirm('Deseja sair do perfil de '+state.city+'?', 'Confirmar saída')) return;
+  const shared=sharedAdminVerifier();
+  const stored=localStorage.getItem(localAdminKey);
+  if (!shared && !stored) {
+    await appAlert('A senha do administrador ainda não foi configurada. Entre como administrador, defina a senha e tente sair novamente.');
+    return;
+  }
+  let password;
+  try {
+    $('#messageInput').type='password';
+    password=await appPrompt('Digite a senha do administrador para autorizar a saída do perfil de '+state.city+'.','','Autorizar saída');
+  } finally {
+    $('#messageInput').type='text';
+  }
+  if (password===null || password==='') return;
+  const valid=shared
+    ? await deriveAdminVerifier(password,shared.salt)===shared.hash
+    : await passwordHash(password)===stored;
+  if (!valid) {
+    await appAlert('Senha de administrador incorreta. A saída foi cancelada.');
+    return;
+  }
+  persist();
+  clearActiveSession();
+  $('#appWorkspace').hidden=true;
+  $('#loginScreen').hidden=false;
+  renderLogin();
+};
