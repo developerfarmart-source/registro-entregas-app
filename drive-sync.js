@@ -1,4 +1,4 @@
-const syncKind = 'registro-entregas-alteracoes-v1';
+const syncApi = 'https://registro-entregas-sync.developer-farmart.workers.dev';
 const syncButton = document.getElementById('driveSync');
 const syncStatus = document.getElementById('driveSyncStatus');
 const deliveryFields = ['createdAt','address','deliveryValue','payments','driverId','departure','arrival','note','city'];
@@ -66,41 +66,51 @@ function mergeDeliveryChanges(batches) {
   return records;
 }
 
-async function uploadDeliveryChanges(token, pending) {
-  const boundary = 'entrega_sync_'+crypto.randomUUID();
-  const metadata = {id:pending.id,name:'alteracoes-entregas.json',parents:['appDataFolder'],
-    mimeType:'application/json',appProperties:{kind:syncKind}};
-  const body = '--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(metadata)+
-    '\r\n--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify({changes:pending.changes})+'\r\n--'+boundary+'--\r\n';
-  let file;
+async function syncFetch(path, token, options = {}) {
+  let response;
   try {
-    file = await driveFetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,createdTime',token,{
-      method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body
+    response = await fetch(syncApi+path, {
+      ...options,
+      headers: {
+        Authorization: 'Bearer '+token,
+        ...(options.body ? {'Content-Type':'application/json'} : {}),
+        ...options.headers
+      },
+      cache: 'no-store'
     });
-  } catch (error) {
-    if (error.status !== 409) throw error;
-    file = await driveFetch(driveRoot+'/files/'+encodeURIComponent(pending.id)+'?fields=id,createdTime',token);
+  } catch {
+    throw new Error('O serviço de sincronização está indisponível.');
   }
-  syncFiles.set(file.id,{...file,changes:pending.changes});
+  let data;
+  try { data = await response.json(); }
+  catch { data = {}; }
+  if (!response.ok) {
+    const error = new Error(data.error || 'Falha ao sincronizar entregas.');
+    error.status = response.status;
+    throw error;
+  }
+  return data;
+}
+
+async function uploadDeliveryChanges(token, pending) {
+  const batch = await syncFetch('/changes',token,{
+    method:'POST',
+    body:JSON.stringify({id:pending.id,changes:pending.changes})
+  });
+  syncFiles.set(batch.id,batch);
 }
 
 async function readDeliveryChanges(token) {
-  const query = new URLSearchParams({
-    spaces:'appDataFolder',pageSize:'1000',fields:'nextPageToken,files(id,createdTime)',
-    q:"trashed = false and appProperties has { key='kind' and value='"+syncKind+"' }"
-  });
-  do {
-    const result = await driveFetch(driveRoot+'/files?'+query,token);
-    for (const file of result.files || []) {
-      if (syncFiles.has(file.id)) continue;
-      const data = await driveFetch(driveRoot+'/files/'+encodeURIComponent(file.id)+'?alt=media',token);
-      if (!Array.isArray(data.changes)) throw new Error('O Drive retornou um lote de alterações inválido.');
-      syncFiles.set(file.id,{...file,changes:data.changes});
-    }
-    if (!result.nextPageToken) break;
-    query.set('pageToken',result.nextPageToken);
-  } while (true);
-  return [...syncFiles.values()].sort((a,b) => a.createdTime.localeCompare(b.createdTime) || a.id.localeCompare(b.id));
+  const result = await syncFetch('/changes',token);
+  for (const file of result.files || []) {
+    if (syncFiles.has(file.id)) continue;
+    const batch = await syncFetch('/changes/'+encodeURIComponent(file.id),token);
+    if (!Array.isArray(batch.changes)) throw new Error('O serviço retornou um lote de alterações inválido.');
+    syncFiles.set(file.id,batch);
+  }
+  return [...syncFiles.values()].sort((a,b) =>
+    (a.seq || 0)-(b.seq || 0) || a.createdTime.localeCompare(b.createdTime) || a.id.localeCompare(b.id)
+  );
 }
 
 function applyDeliveryRecords(records, current) {
@@ -147,8 +157,7 @@ async function syncDeliveries() {
     let pending = checkpoint.pending;
     const changes = deliveryChanges(checkpoint.baseline,snapshot);
     if (!pending && changes.length) {
-      const {ids} = await driveFetch(driveRoot+'/files/generateIds?count=1&space=appDataFolder',token);
-      pending = {id:ids[0],changes,snapshot};
+      pending = {id:crypto.randomUUID(),changes,snapshot};
       localStorage.setItem(key,JSON.stringify({...checkpoint,pending}));
     }
     if (pending) await uploadDeliveryChanges(token,pending);
