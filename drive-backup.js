@@ -21,8 +21,14 @@ const driveAuto = document.getElementById('driveAuto');
 
 
 driveClient.value = localStorage.getItem(driveClientKey) || farmartDriveClientId;
-driveLoginCard.hidden = localStorage.getItem(driveRestoredKey) === 'true' ||
-  profileList().some(profile => profile.user !== defaults.cityUser);
+function showCityAccess(ready) {
+  driveLoginCard.hidden = ready;
+  document.querySelector('.login-card.city-access').hidden = !ready;
+  document.querySelector('.login-card.admin-access').hidden = !ready;
+}
+
+showCityAccess(localStorage.getItem(driveRestoredKey) === 'true' ||
+  profileList().some(profile => profile.user !== defaults.cityUser));
 
 function loadDriveIdentity() {
   if (window.google?.accounts?.oauth2) return Promise.resolve();
@@ -109,7 +115,7 @@ function restoreDriveProfiles(backup) {
     }
     throw new Error('Não foi possível restaurar o backup no armazenamento deste navegador.');
   }
-  driveLoginCard.hidden = true;
+  showCityAccess(true);
   try {
     localStorage.setItem(driveRestoredKey,'true');
   } catch {}
