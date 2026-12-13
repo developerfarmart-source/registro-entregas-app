@@ -408,3 +408,27 @@ shareAdminButton.onclick = async () => {
     shareAdminButton.disabled = false;
   }
 };
+const backupHeaderButton = document.getElementById('backupHeaderButton');
+function updateBackupHeaderButton() {
+  if (!backupHeaderButton) return;
+  const active = Boolean(autoToken);
+  backupHeaderButton.classList.toggle('cloud-action-on',active);
+  backupHeaderButton.classList.toggle('cloud-action-off',!active);
+  backupHeaderButton.setAttribute('aria-pressed',String(active));
+  backupHeaderButton.title = active ? 'Backup automático ativo no Google Drive. Clique para desativar.' : 'Backup automático desativado. Clique para ativar.';
+}
+backupHeaderButton?.addEventListener('click',() => {
+  if (autoToken) {
+    stopAutomaticBackup('Backup automático desativado neste navegador.');
+    updateBackupHeaderButton();
+    return;
+  }
+  backupHeaderButton.disabled = true;
+  void runDriveOperation(async token => {
+    startAutomaticBackup(token);
+    updateBackupHeaderButton();
+    await runAutomaticBackup();
+  },driveStatus).finally(() => { backupHeaderButton.disabled = false; updateBackupHeaderButton(); });
+});
+setInterval(updateBackupHeaderButton,1000);
+updateBackupHeaderButton();
