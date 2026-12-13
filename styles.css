@@ -381,3 +381,17 @@ body:has(> .suggestions.show) #appWorkspace { padding-bottom: 200px; }
 
 #driveReconnect { margin-top: 12px; }
 #driveReconnectStatus:empty { display: none; }
+
+
+/* Campo compacto e mascarado para autorização de saída */
+.message-body input{box-sizing:border-box;width:100%;min-width:0;border:1px solid #cbd8ce;border-radius:10px;padding:12px 14px;background:#fff;color:#17231d;font:500 15px/1.4 "DM Sans",sans-serif;outline:0;transition:border-color .15s ease,box-shadow .15s ease}
+.message-body input:focus{border-color:#25834d;box-shadow:0 0 0 3px #25834d22}
+.message-dialog.password-dialog{width:min(500px,calc(100vw - 32px));max-width:calc(100vw - 32px)}
+.message-dialog.password-dialog .modal-head{padding:20px 24px 17px}
+.message-dialog.password-dialog .message-body{padding:22px 24px 4px}
+.message-dialog.password-dialog .message-body>p{font-size:15px;line-height:1.55}
+.message-dialog.password-dialog .message-body .field-label{gap:9px;margin:20px 0 0;font-size:13px}
+.message-dialog.password-dialog .message-body input{height:50px;letter-spacing:.08em}
+.message-dialog.password-dialog .message-actions{padding:18px 24px 24px;gap:12px}
+.message-dialog.password-dialog .message-actions button{min-width:120px;min-height:44px}
+@media(max-width:520px){.message-dialog.password-dialog{width:calc(100vw - 24px);max-width:calc(100vw - 24px)}.message-dialog.password-dialog .modal-head{padding:18px 18px 14px}.message-dialog.password-dialog .message-body{padding:18px 18px 3px}.message-dialog.password-dialog .message-actions{padding:16px 18px 20px}}
