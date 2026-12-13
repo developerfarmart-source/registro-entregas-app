@@ -4,9 +4,11 @@ const syncButton = document.getElementById('driveSync');
 const syncStatus = document.getElementById('driveSyncStatus');
 const deliveryFields = ['createdAt','address','deliveryValue','payments','driverId','departure','arrival','note','city'];
 const syncFiles = new Map();
+
 let syncSession;
 let syncRunning = false;
 let syncRenewing = false;
+let syncResumeAttempted = false;
 const sameValue = (a,b) => JSON.stringify(a) === JSON.stringify(b);
 const deliveryKey = (user,id) => user+':'+id;
 
@@ -203,7 +205,7 @@ async function syncDeliveries() {
   }
 }
 
-function pauseDeliverySync(session) {
+function pauseDeliverySync(session) { syncResumeAttempted = true;
   forgetDriveToken(session);
   if (syncSession !== session) return;
   syncSession = undefined;
@@ -231,13 +233,13 @@ async function startDeliverySync(token) {
 }
 
 async function resumeStoredDeliverySync() {
-  if (!navigator.onLine || syncSession) return;
+  if (!navigator.onLine || syncSession || syncResumeAttempted) return;
   let preference, activeSession;
   try {
     preference = JSON.parse(localStorage.getItem(syncPreferenceKey) || 'null');
     activeSession = JSON.parse(localStorage.getItem(ACTIVE_SESSION_KEY) || 'null');
   } catch { return; }
-  if (!preference?.enabled || !preference.clientId || activeSession?.type !== 'city') return;
+  if (!preference?.enabled || !preference.clientId || activeSession?.type !== 'city') return; syncResumeAttempted = true;
   try {
     await loadDriveIdentity();
     const token = await requestDriveToken(preference.clientId,'none');
