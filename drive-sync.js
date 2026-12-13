@@ -6,8 +6,14 @@ const deliveryFields = ['createdAt','address','deliveryValue','payments','driver
 const syncFiles = new Map();
 
 let syncSession;
-let syncRunning = false;
-let syncRenewing = false;
+let syncRunning = false;let syncRenewing = false;
+let syncQueued = false;
+
+function flushQueuedSync() {
+  if (!syncQueued || !syncSession || !navigator.onLine || syncRunning || syncRenewing) return;
+  syncQueued = false;
+  queueMicrotask(() => { if (syncSession) void syncDeliveries(); });
+}
 const sameValue = (a,b) => JSON.stringify(a) === JSON.stringify(b);
 const deliveryKey = (user,id) => user+':'+id;
 
@@ -262,3 +268,14 @@ syncButton.onclick = () => {
 setTimeout(resumeStoredDeliverySync,0);
 setInterval(() => syncSession ? syncDeliveries() : resumeStoredDeliverySync(),30_000);
 window.addEventListener('online',() => syncSession ? syncDeliveries() : resumeStoredDeliverySync());
+// Envia as alterações imediatamente após criar entrega, saída ou chegada.
+document.addEventListener('click', event => {
+  const action = event.target.closest?.('#addDelivery, #deliveryRows .departure, #deliveryRows .arrival');
+  if (!action || !syncSession) return;
+  const sendWhenReady = () => {
+    if (!syncSession) return;
+    if (syncRunning || syncRenewing) { setTimeout(sendWhenReady, 100); return; }
+    void syncDeliveries();
+  };
+  queueMicrotask(sendWhenReady);
+});
