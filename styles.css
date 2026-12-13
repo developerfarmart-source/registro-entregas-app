@@ -312,3 +312,9 @@
 .city-location-suggestions button:hover, .city-location-suggestions button:focus-visible { background: #eaf5ed; }
 
 .admin-login .field-label[hidden] { display: none; }
+
+.login-screen { background: #0b9636; }
+.login-brand .brand-copy strong,
+.login-brand .brand-copy small,
+.login-footer { color: #07180d; }
+.login-footer { border-top-color: #07180d55; }
