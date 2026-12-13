@@ -310,3 +310,5 @@
 .city-location-suggestions { margin-top: 4px; border: 1px solid #dce7df; border-radius: 8px; }
 .city-location-suggestions button { display: block; width: 100%; padding: 10px 12px; border: 0; background: transparent; text-align: left; color: inherit; cursor: pointer; }
 .city-location-suggestions button:hover, .city-location-suggestions button:focus-visible { background: #eaf5ed; }
+
+.admin-login .field-label[hidden] { display: none; }
