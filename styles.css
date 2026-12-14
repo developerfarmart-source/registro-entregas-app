@@ -445,3 +445,5 @@ body:has(> .suggestions.show) #appWorkspace { padding-bottom: 200px; }
 
 .toolbar-tools{align-items:center}
 .toolbar-tools .search-box{height:40px}
+
+.table-wrap th:first-child,.table-wrap td:first-child{text-align:center}
