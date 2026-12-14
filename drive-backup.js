@@ -27,7 +27,7 @@ const driveAuto = document.getElementById('driveAuto');
 driveClient.value = localStorage.getItem(driveClientKey) || farmartDriveClientId;
 function showCityAccess(ready) {
   driveLoginCard.hidden = ready;
-  document.querySelector('.login-card.city-access').hidden = !ready;
+  document.querySelector('.login-card.city-access').hidden = false;
   document.querySelector('.login-card.admin-access').hidden = !ready;
 }
 
