@@ -440,3 +440,5 @@ body:has(> .suggestions.show) #appWorkspace { padding-bottom: 200px; }
 .admin-access>.secondary-button{grid-column:1/-1;width:100%;min-height:42px}
 .city-access>#driveReconnect{display:flex;width:100%;min-height:42px;align-items:center;justify-content:space-between}
 .city-picker{margin-top:15px}
+
+.login-card .admin-login .primary-button{color:#fff}
