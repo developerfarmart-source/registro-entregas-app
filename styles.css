@@ -398,7 +398,7 @@ body:has(> .suggestions.show) #appWorkspace { padding-bottom: 200px; }
 
 /* Estatísticas de entregas por entregador */
 .statistics-button{font-size:15px;font-weight:700;color:#176b35}
-.statistics-dialog{width:min(560px,calc(100vw - 28px));max-height:min(84vh,700px);overflow:auto}
+.statistics-dialog{width:min(700px,calc(100vw - 28px));max-height:min(96vh,900px);overflow-y:auto}
 .statistics-body{padding:20px 24px 24px}
 .statistics-period-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:4px;background:#f1f6f2;border-radius:9px}
 .driver-stats-period{border:0;border-radius:7px;background:transparent;color:#617168;padding:9px 10px;font:600 11px 'DM Sans',sans-serif;cursor:pointer}
@@ -410,7 +410,7 @@ body:has(> .suggestions.show) #appWorkspace { padding-bottom: 200px; }
 .statistics-overview span{color:#74837a;font-size:10px}
 .statistics-overview strong{font:800 24px Manrope;color:#176b35;line-height:1}
 .statistics-overview p{margin:0;color:#718078;font-size:10px;text-align:right;text-transform:capitalize}
-.driver-stat-list{display:grid;gap:7px;max-height:300px;overflow:auto}
+.driver-stat-list{display:grid;gap:7px;max-height:none;overflow:visible}
 .driver-stat-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 14px;padding:10px 12px;border:1px solid #e8efea;border-radius:8px;background:#fff}
 .driver-stat-main{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
 .driver-stat-main strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#31443a;font-size:11px}
