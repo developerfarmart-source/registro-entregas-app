@@ -430,3 +430,13 @@ body:has(> .suggestions.show) #appWorkspace { padding-bottom: 200px; }
 .login-card{background:#fff;border:1px solid #dcebe0;border-left:4px solid #0b9636;border-radius:14px;padding:22px 24px;box-shadow:0 12px 30px #142d2114}
 .login-options{gap:13px}
 @media(max-width:520px){.login-card{padding:18px;border-radius:12px}.login-options{gap:10px}}
+
+
+/* Padronização da estrutura interna dos cartões, sem alterar cores ou tipografia */
+.city-card-heading{justify-content:flex-start;gap:13px}
+.city-card-icon{order:-1;flex:0 0 44px;width:44px;height:44px;border-radius:12px}
+.admin-access{grid-template-columns:44px 1fr;gap:0 13px}
+.login-card-icon{width:44px;height:44px;border-radius:12px}
+.admin-access>.secondary-button{grid-column:1/-1;width:100%;min-height:42px}
+.city-access>#driveReconnect{display:flex;width:100%;min-height:42px;align-items:center;justify-content:space-between}
+.city-picker{margin-top:15px}
