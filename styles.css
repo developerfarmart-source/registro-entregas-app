@@ -424,3 +424,23 @@ body:has(> .suggestions.show) #appWorkspace { padding-bottom: 200px; }
 /* Controles da barra: dimensões e identidade visual compartilhadas */
 .toolbar-tools .icon-button{flex:0 0 44px;width:44px;height:40px;padding:0;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px;background:#fff;color:#176b35;font:700 15px 'DM Sans',sans-serif}
 .toolbar-tools .icon-button.report-pdf-button{font-size:11px}
+
+
+/* Cartões da tela de boas-vindas alinhados ao visual do painel */
+.login-screen{--login-green:#0b9636;background:linear-gradient(180deg,#0b9636 0 8px,#eef1ef 8px 100%);color:#17231f}
+.login-brand .brand-copy strong{color:#17231f}
+.login-brand .brand-copy small{color:#718078}
+.login-welcome .eyebrow{color:#0b9636}
+.login-welcome h1{color:#17231f}
+.login-welcome h1 span{color:#0b9636}
+.login-welcome>p:not(.eyebrow){color:#68786f}
+.login-card{background:#fff;border:1px solid #dcebe0;border-left:4px solid #0b9636;border-radius:14px;padding:22px 24px;box-shadow:0 12px 30px #142d2114}
+.login-options{gap:13px}
+.login-card h2{color:#17231f;font-size:15px}
+.login-card p{color:#718078;font-size:11px}
+.login-card .login-card-icon,.login-card .city-card-icon{background:#e8f4ed;color:#176b35}
+.city-picker>summary{background:#f5faf6;border-color:#dcebe0;border-radius:9px;padding:11px 13px;color:#176b35;font-size:11px}
+.city-choice{height:42px;border-color:#e0e9e3;border-radius:9px;color:#31443a;font-size:11px}
+.city-choice:hover{border-color:#9dc5aa;background:#f5faf6}
+.login-card .secondary-button{min-height:40px;border-color:#dcebe0;border-radius:9px;background:#f5faf6;color:#176b35;font-size:11px;font-weight:700}
+@media(max-width:520px){.login-card{padding:18px;border-radius:12px}.login-options{gap:10px}}
