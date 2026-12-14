@@ -395,3 +395,28 @@ body:has(> .suggestions.show) #appWorkspace { padding-bottom: 200px; }
 .message-dialog.password-dialog .message-actions{padding:18px 24px 24px;gap:12px}
 .message-dialog.password-dialog .message-actions button{min-width:120px;min-height:44px}
 @media(max-width:520px){.message-dialog.password-dialog{width:calc(100vw - 24px);max-width:calc(100vw - 24px)}.message-dialog.password-dialog .modal-head{padding:18px 18px 14px}.message-dialog.password-dialog .message-body{padding:18px 18px 3px}.message-dialog.password-dialog .message-actions{padding:16px 18px 20px}}
+
+/* Estatísticas de entregas por entregador */
+.statistics-button{font-size:15px;font-weight:700;color:#176b35}
+.statistics-dialog{width:min(560px,calc(100vw - 28px));max-height:min(84vh,700px);overflow:auto}
+.statistics-body{padding:20px 24px 24px}
+.statistics-period-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:4px;background:#f1f6f2;border-radius:9px}
+.driver-stats-period{border:0;border-radius:7px;background:transparent;color:#617168;padding:9px 10px;font:600 11px 'DM Sans',sans-serif;cursor:pointer}
+.driver-stats-period.active{background:#fff;color:#176b35;box-shadow:0 1px 5px #193b2915}
+.statistics-date-label{display:grid;gap:6px;margin-top:16px;color:#68786f;font-size:10px;font-weight:600}
+.statistics-date-label input{height:36px;border:1px solid var(--line);border-radius:7px;padding:0 10px;background:#fff;color:var(--ink);font:11px 'DM Sans',sans-serif}
+.statistics-overview{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0 12px;padding:13px 14px;border:1px solid #dcebe0;border-radius:9px;background:#f5faf6}
+.statistics-overview div{display:grid;gap:4px}
+.statistics-overview span{color:#74837a;font-size:10px}
+.statistics-overview strong{font:800 24px Manrope;color:#176b35;line-height:1}
+.statistics-overview p{margin:0;color:#718078;font-size:10px;text-align:right;text-transform:capitalize}
+.driver-stat-list{display:grid;gap:7px;max-height:300px;overflow:auto}
+.driver-stat-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 14px;padding:10px 12px;border:1px solid #e8efea;border-radius:8px;background:#fff}
+.driver-stat-main{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+.driver-stat-main strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#31443a;font-size:11px}
+.driver-stat-main span{flex:none;color:#77867d;font-size:10px}
+.driver-stat-track{grid-column:1/-1;height:5px;border-radius:5px;background:#edf3ef;overflow:hidden}
+.driver-stat-track span{display:block;height:100%;border-radius:inherit;background:#0b9636;transition:width .2s ease}
+.driver-stat-empty{padding:22px 12px;text-align:center;color:#7d8982;font-size:11px}
+.statistics-note{margin:12px 0 0;color:#8a9690;font-size:9px;line-height:1.5}
+@media(max-width:520px){.statistics-body{padding:16px 17px 19px}.statistics-overview{align-items:flex-start;flex-direction:column}.statistics-overview p{text-align:left}}
