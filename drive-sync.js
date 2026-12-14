@@ -1,19 +1,10 @@
-const syncApi = 'https://registro-entregas-sync.developer-farmart.workers.dev';
-const syncPreferenceKey = 'entrega-cloudflare-sync';
+const syncKind = 'registro-entregas-alteracoes-v1';
 const syncButton = document.getElementById('driveSync');
 const syncStatus = document.getElementById('driveSyncStatus');
 const deliveryFields = ['createdAt','address','deliveryValue','payments','driverId','departure','arrival','note','city'];
 const syncFiles = new Map();
-
 let syncSession;
-let syncRunning = false;let syncRenewing = false;
-let syncQueued = false;
-
-function flushQueuedSync() {
-  if (!syncQueued || !syncSession || !navigator.onLine || syncRunning || syncRenewing) return;
-  syncQueued = false;
-  queueMicrotask(() => { if (syncSession) void syncDeliveries(); });
-}
+let syncRunning = false;
 const sameValue = (a,b) => JSON.stringify(a) === JSON.stringify(b);
 const deliveryKey = (user,id) => user+':'+id;
 
@@ -75,51 +66,41 @@ function mergeDeliveryChanges(batches) {
   return records;
 }
 
-async function syncFetch(path, token, options = {}) {
-  let response;
-  try {
-    response = await fetch(syncApi+path, {
-      ...options,
-      headers: {
-        Authorization: 'Bearer '+token,
-        ...(options.body ? {'Content-Type':'application/json'} : {}),
-        ...options.headers
-      },
-      cache: 'no-store'
-    });
-  } catch {
-    throw new Error('O serviço de sincronização está indisponível.');
-  }
-  let data;
-  try { data = await response.json(); }
-  catch { data = {}; }
-  if (!response.ok) {
-    const error = new Error(data.error || 'Falha ao sincronizar entregas.');
-    error.status = response.status;
-    throw error;
-  }
-  return data;
-}
-
 async function uploadDeliveryChanges(token, pending) {
-  const batch = await syncFetch('/changes',token,{
-    method:'POST',
-    body:JSON.stringify({id:pending.id,changes:pending.changes})
-  });
-  syncFiles.set(batch.id,batch);
+  const boundary = 'entrega_sync_'+crypto.randomUUID();
+  const metadata = {id:pending.id,name:'alteracoes-entregas.json',parents:['appDataFolder'],
+    mimeType:'application/json',appProperties:{kind:syncKind}};
+  const body = '--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(metadata)+
+    '\r\n--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify({changes:pending.changes})+'\r\n--'+boundary+'--\r\n';
+  let file;
+  try {
+    file = await driveFetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,createdTime',token,{
+      method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body
+    });
+  } catch (error) {
+    if (error.status !== 409) throw error;
+    file = await driveFetch(driveRoot+'/files/'+encodeURIComponent(pending.id)+'?fields=id,createdTime',token);
+  }
+  syncFiles.set(file.id,{...file,changes:pending.changes});
 }
 
 async function readDeliveryChanges(token) {
-  const result = await syncFetch('/changes',token);
-  for (const file of result.files || []) {
-    if (syncFiles.has(file.id)) continue;
-    const batch = await syncFetch('/changes/'+encodeURIComponent(file.id),token);
-    if (!Array.isArray(batch.changes)) throw new Error('O serviço retornou um lote de alterações inválido.');
-    syncFiles.set(file.id,batch);
-  }
-  return [...syncFiles.values()].sort((a,b) =>
-    (a.seq || 0)-(b.seq || 0) || a.createdTime.localeCompare(b.createdTime) || a.id.localeCompare(b.id)
-  );
+  const query = new URLSearchParams({
+    spaces:'appDataFolder',pageSize:'1000',fields:'nextPageToken,files(id,createdTime)',
+    q:"trashed = false and appProperties has { key='kind' and value='"+syncKind+"' }"
+  });
+  do {
+    const result = await driveFetch(driveRoot+'/files?'+query,token);
+    for (const file of result.files || []) {
+      if (syncFiles.has(file.id)) continue;
+      const data = await driveFetch(driveRoot+'/files/'+encodeURIComponent(file.id)+'?alt=media',token);
+      if (!Array.isArray(data.changes)) throw new Error('O Drive retornou um lote de alterações inválido.');
+      syncFiles.set(file.id,{...file,changes:data.changes});
+    }
+    if (!result.nextPageToken) break;
+    query.set('pageToken',result.nextPageToken);
+  } while (true);
+  return [...syncFiles.values()].sort((a,b) => a.createdTime.localeCompare(b.createdTime) || a.id.localeCompare(b.id));
 }
 
 function applyDeliveryRecords(records, current) {
@@ -151,26 +132,10 @@ function publishSyncedProfiles(profiles, current) {
   if (!loginScreen.hidden) renderLogin();
 }
 
-async function renewDeliverySync(session) {
-  if (syncRenewing || syncSession !== session) return;
-  syncRenewing = true;
-  try {
-    const token = await requestDriveToken(session.clientId,'sync');
-    if (syncSession !== session) return;
-    syncSession = {...token,key:session.key};
-    syncButton.textContent = 'Desativar sincronização de entregas';
-    await syncDeliveries();
-  } catch {
-    pauseDeliverySync(session);
-  } finally {
-    syncRenewing = false;
-  }
-}
-
 async function syncDeliveries() {
   if (!syncSession || syncRunning || !navigator.onLine) return;
   if (Date.now() >= syncSession.expiresAt) {
-    await renewDeliverySync(syncSession);
+    pauseDeliverySync(syncSession);
     return;
   }
   const session = syncSession;
@@ -182,7 +147,8 @@ async function syncDeliveries() {
     let pending = checkpoint.pending;
     const changes = deliveryChanges(checkpoint.baseline,snapshot);
     if (!pending && changes.length) {
-      pending = {id:crypto.randomUUID(),changes,snapshot};
+      const {ids} = await driveFetch(driveRoot+'/files/generateIds?count=1&space=appDataFolder',token);
+      pending = {id:ids[0],changes,snapshot};
       localStorage.setItem(key,JSON.stringify({...checkpoint,pending}));
     }
     if (pending) await uploadDeliveryChanges(token,pending);
@@ -210,7 +176,7 @@ async function syncDeliveries() {
   }
 }
 
-function pauseDeliverySync(session) { syncResumeAttempted = true;
+function pauseDeliverySync(session) {
   forgetDriveToken(session);
   if (syncSession !== session) return;
   syncSession = undefined;
@@ -219,7 +185,6 @@ function pauseDeliverySync(session) { syncResumeAttempted = true;
 }
 
 function stopDeliverySync(message) {
-  localStorage.setItem(syncPreferenceKey,JSON.stringify({enabled:false}));
   syncSession = undefined;
   syncButton.textContent = 'Ativar sincronização de entregas';
   syncStatus.textContent = message;
@@ -231,32 +196,9 @@ async function startDeliverySync(token) {
   if (!account) throw new Error('Não foi possível identificar a conta Google usada na sincronização.');
   syncFiles.clear();
   syncSession = {...token,key:'entrega-sync:'+account};
-  localStorage.setItem(syncPreferenceKey,JSON.stringify({enabled:true,clientId:token.clientId}));
   syncButton.textContent = 'Desativar sincronização de entregas';
   await syncDeliveries();
   return Boolean(syncSession);
-}
-
-async function resumeStoredDeliverySync() {
-  if (!navigator.onLine || syncSession || syncResumeAttempted) return;
-  let preference, activeSession;
-  try {
-    preference = JSON.parse(localStorage.getItem(syncPreferenceKey) || 'null');
-    activeSession = JSON.parse(localStorage.getItem(ACTIVE_SESSION_KEY) || 'null');
-  } catch { return; }
-  if (!preference?.enabled || !preference.clientId || activeSession?.type !== 'city') return; syncResumeAttempted = true;
-  try {
-    if (!localStorage.getItem(driveAuthSessionKey)) {
-      syncButton.textContent = 'Reconectar sincronização de entregas';
-      syncStatus.textContent = 'A autorização Google precisa ser refeita neste navegador. Clique para conectar sem pop-up.';
-      return;
-    }
-    const token = await requestDriveToken(preference.clientId,'sync');
-    await startDeliverySync(token);
-  } catch {
-    syncButton.textContent = 'Reconectar sincronização de entregas';
-    syncStatus.textContent = 'A autorização automática não está disponível. Entre novamente com sua conta Google para retomar.';
-  }
 }
 
 syncButton.onclick = () => {
@@ -269,20 +211,11 @@ syncButton.onclick = () => {
   });
 };
 
-setTimeout(resumeStoredDeliverySync,0);
-setInterval(() => syncSession ? syncDeliveries() : resumeStoredDeliverySync(),30_000);
-window.addEventListener('online',() => syncSession ? syncDeliveries() : resumeStoredDeliverySync());
-// Envia as alterações imediatamente após criar entrega, saída ou chegada.
-document.addEventListener('click', event => {
-  const action = event.target.closest?.('#addDelivery, #deliveryRows .departure, #deliveryRows .arrival');
-  if (!action || !syncSession) return;
-  const sendWhenReady = () => {
-    if (!syncSession) return;
-    if (syncRunning || syncRenewing) { setTimeout(sendWhenReady, 100); return; }
-    void syncDeliveries();
-  };
-  queueMicrotask(sendWhenReady);
-});
+setInterval(syncDeliveries,30_000);
+window.addEventListener('online',syncDeliveries);
+
+
+
 const syncHeaderButton = document.getElementById('syncHeaderButton');
 function updateSyncHeaderButton() {
   if (!syncHeaderButton) return;
@@ -302,7 +235,7 @@ syncHeaderButton?.addEventListener('click',() => {
   void runDriveOperation(async token => {
     await startDeliverySync(token);
     updateSyncHeaderButton();
-  },syncStatus,'sync').finally(() => { syncHeaderButton.disabled = false; updateSyncHeaderButton(); });
+  },syncStatus).finally(() => { syncHeaderButton.disabled = false; updateSyncHeaderButton(); });
 });
 setInterval(updateSyncHeaderButton,1000);
 updateSyncHeaderButton();
