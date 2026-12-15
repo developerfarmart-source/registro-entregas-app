@@ -563,3 +563,7 @@ $('#leaveWorkspace').onclick=async()=>{
   $('#loginScreen').hidden=false;
   renderLogin();
 };
+
+
+// Alternância de tema com preferência salva neste navegador.
+(()=>{const button=document.getElementById('themeToggle');if(!button)return;const root=document.documentElement;const key='entrega-theme';const render=dark=>{root.dataset.theme=dark?'dark':'light';button.setAttribute('aria-pressed',String(dark));button.setAttribute('aria-label',dark?'Ativar modo claro':'Ativar modo escuro');button.title=dark?'Ativar modo claro':'Ativar modo escuro';button.innerHTML='<span aria-hidden="true">'+(dark?'☀':'☾')+'</span>'};let dark=false;try{dark=localStorage.getItem(key)==='dark'}catch{}render(dark);button.addEventListener('click',()=>{dark=root.dataset.theme!=='dark';render(dark);try{localStorage.setItem(key,dark?'dark':'light')}catch{}})})();
