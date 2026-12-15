@@ -496,3 +496,9 @@ html[data-theme="dark"] .table-wrap tbody tr:hover td{color:#e4edf1}
 /* Texto de endereço e sugestões com contraste total no modo escuro. */
 html[data-theme="dark"] .address-input,
 html[data-theme="dark"] .suggestions .suggestion { color: #fff !important; }
+
+/* O título e o endereço secundário ficam legíveis dentro da sugestão. */
+html[data-theme="dark"] .suggestion-title,
+html[data-theme="dark"] .suggestion-subtitle,
+html[data-theme="dark"] .suggestion-title mark,
+html[data-theme="dark"] .suggestion-subtitle mark { color: #fff !important; }
