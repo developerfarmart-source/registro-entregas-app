@@ -486,3 +486,7 @@ html[data-theme="dark"] .login-screen{background:#111a22;color:#e8edf1}html[data
 html[data-theme="dark"] .statistics-overview,html[data-theme="dark"] .statistics-period-tabs,html[data-theme="dark"] .driver-stat-item{background:#202e38;border-color:#364650;color:#e2ebef}
 html[data-theme="dark"] .theme-toggle:hover{background:#263a32;color:#fff}
 @media(max-width:800px){.theme-toggle{width:34px;height:34px;font-size:20px}.page-heading{flex-direction:row;align-items:center;justify-content:space-between}}
+
+/* Realce de linha suave, consistente com a paleta escura. */
+html[data-theme="dark"] .table-wrap tbody tr:hover{background:#26343e}
+html[data-theme="dark"] .table-wrap tbody tr:hover td{color:#e4edf1}
