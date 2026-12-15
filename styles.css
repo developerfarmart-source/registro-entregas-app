@@ -597,3 +597,16 @@ html[data-theme="dark"] .table-wrap .date-primary {
 html[data-theme="dark"] .table-wrap .date-time {
   color: #b8c5cc !important;
 }
+
+
+/* O contorno do filtro selecionado permanece visível no tema escuro. */
+html[data-theme="dark"] .stat-filter-button.selected {
+  border-color: #70d994 !important;
+  outline: 2px solid #70d994;
+  outline-offset: 2px;
+  background: #1c3027 !important;
+  box-shadow: 0 0 0 4px #70d99435, 0 8px 20px #0005 !important;
+}
+html[data-theme="dark"] .stat-filter-button.selected .stat-label {
+  color: #8de0ad !important;
+}
