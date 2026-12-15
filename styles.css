@@ -756,3 +756,9 @@ html[data-theme="dark"] .driver-summary span:not(.driver-summary-name) { color: 
 html[data-theme="dark"] .driver-summary .driver-summary-name,
 html[data-theme="dark"] .driver-summary strong { color: #9be7b2 !important; }
 
+
+
+/* Evita que os controles da linha se sobreponham quando o zoom reduz a área útil. */
+.table-wrap { overflow-x: auto !important; overscroll-behavior-x: contain; }
+.table-wrap table { width: max(100%, 1500px) !important; min-width: 1500px !important; table-layout: fixed !important; }
+
