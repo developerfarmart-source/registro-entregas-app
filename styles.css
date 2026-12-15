@@ -610,3 +610,51 @@ html[data-theme="dark"] .stat-filter-button.selected {
 html[data-theme="dark"] .stat-filter-button.selected .stat-label {
   color: #8de0ad !important;
 }
+
+
+/* Horários e tempo em rota usam superfícies escuras com contraste claro. */
+html[data-theme="dark"] .table-wrap .time-action {
+  background: #203b2d !important;
+  border-color: #436b55 !important;
+  color: #a8edbc !important;
+}
+html[data-theme="dark"] .table-wrap .time-action.arrival {
+  background: #26364a !important;
+  border-color: #526c8d !important;
+  color: #c7dcff !important;
+}
+html[data-theme="dark"] .table-wrap .time-action:disabled {
+  background: #28343d !important;
+  border-color: #45545e !important;
+  color: #a5b2ba !important;
+}
+html[data-theme="dark"] .table-wrap .departure-stamp.registered-time {
+  background: #23394a !important;
+  border-color: #547991 !important;
+  color: #d2e6f4 !important;
+}
+html[data-theme="dark"] .table-wrap .arrival-stamp.registered-time {
+  background: #332d49 !important;
+  border-color: #665795 !important;
+  color: #e0d3ff !important;
+}
+html[data-theme="dark"] .table-wrap .duration-badge.green {
+  background: #203b2d !important;
+  color: #8de0ad !important;
+}
+html[data-theme="dark"] .table-wrap .duration-badge.blue {
+  background: #26364a !important;
+  color: #9dc4fa !important;
+}
+html[data-theme="dark"] .table-wrap .duration-badge.yellow {
+  background: #453a20 !important;
+  color: #f2cf72 !important;
+}
+html[data-theme="dark"] .table-wrap .duration-badge.orange {
+  background: #493324 !important;
+  color: #ffb579 !important;
+}
+html[data-theme="dark"] .table-wrap .duration-badge.red {
+  background: #482a2a !important;
+  color: #ff9e96 !important;
+}
