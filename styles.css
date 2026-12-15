@@ -748,3 +748,11 @@ html[data-theme="dark"] .topbar .theme-toggle {
   color: #175b43 !important;
 }
 html[data-theme="dark"] .topbar .theme-toggle:hover { background: #edf5f0 !important; color: #175b43 !important; }
+
+
+/* Realça o resumo do entregador na busca em modo escuro. */
+html[data-theme="dark"] .driver-summary { color: #dce6ea !important; }
+html[data-theme="dark"] .driver-summary span:not(.driver-summary-name) { color: #dce6ea !important; }
+html[data-theme="dark"] .driver-summary .driver-summary-name,
+html[data-theme="dark"] .driver-summary strong { color: #9be7b2 !important; }
+
