@@ -762,3 +762,11 @@ html[data-theme="dark"] .driver-summary strong { color: #9be7b2 !important; }
 .table-wrap { overflow-x: auto !important; overscroll-behavior-x: contain; }
 .table-wrap table { width: max(100%, 1500px) !important; min-width: 1500px !important; table-layout: fixed !important; }
 
+
+
+/* A tabela só ganha rolagem horizontal se os controles realmente ultrapassarem suas células. */
+.table-wrap { overflow-x: hidden !important; }
+.table-wrap table { width: 100% !important; min-width: 0 !important; table-layout: fixed !important; }
+.table-wrap.requires-horizontal-scroll { overflow-x: auto !important; }
+.table-wrap.requires-horizontal-scroll table { width: max(100%, 1500px) !important; min-width: 1500px !important; }
+
