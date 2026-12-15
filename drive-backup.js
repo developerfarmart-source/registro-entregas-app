@@ -2,6 +2,8 @@ const driveScope = 'https://www.googleapis.com/auth/drive.appdata';
 const driveRoot = 'https://www.googleapis.com/drive/v3';
 const driveClientKey = 'entrega-drive-client-id';
 const driveRestoredKey = 'entrega-drive-profiles-restored';
+const driveAuthSessionKey = 'registro-cloudflare-session';
+const driveAutoPreferenceKey = 'entrega-drive-auto-enabled';
 const driveLoginCard = document.getElementById('driveLoginCard');
 const farmartDriveClientId = '941338212798-vlfd8rs0rr94g4cqvbgn46c1pts45jnt.apps.googleusercontent.com';
 const driveLogin = document.getElementById('driveLogin');
@@ -11,11 +13,10 @@ const driveReconnectStatus = document.getElementById('driveReconnectStatus');
 const loginScreen = document.getElementById('loginScreen');
 const backupKind = 'registro-entregas-backup-v1';
 const driveStatus = document.getElementById('driveBackupStatus');
-const driveClient = document.getElementById('driveClientId');
+const driveClient = document.getElementById('driveClientId') || {value:farmartDriveClientId,addEventListener(){},focus(){}};
 const driveUpload = document.getElementById('driveUpload');
 const driveRestore = document.getElementById('driveRestore');
 const driveAdmin = document.getElementById('adminDialog');
-let identityLoaded;
 let connectedDrive;
 let autoToken;
 let autoBusy = false;
@@ -23,31 +24,35 @@ let lastBackupProfiles;
 const driveAuto = document.getElementById('driveAuto');
 
 
-driveClient.value = localStorage.getItem(driveClientKey) || farmartDriveClientId;
+driveClient.value = farmartDriveClientId;
 function showCityAccess(ready) {
   driveLoginCard.hidden = ready;
-  document.querySelector('.login-card.city-access').hidden = !ready;
+  document.querySelector('.login-card.city-access').hidden = false;
   document.querySelector('.login-card.admin-access').hidden = !ready;
 }
 
 showCityAccess(localStorage.getItem(driveRestoredKey) === 'true' ||
   profileList().some(profile => profile.user !== defaults.cityUser));
 
-function loadDriveIdentity() {
-  if (window.google?.accounts?.oauth2) return Promise.resolve();
-  if (!identityLoaded) {
-    identityLoaded = new Promise((resolve, reject) => {
-      const script = document.createElement('script');
-      script.src = 'https://accounts.google.com/gsi/client';
-      script.onload = resolve;
-      script.onerror = () => reject(new Error('Não foi possível carregar o acesso ao Google.'));
-      document.head.append(script);
-    }).catch(error => {
-      identityLoaded = undefined;
-      throw error;
-    });
+async function requestDriveToken(clientId, action = 'operation') {
+  let token = localStorage.getItem(driveAuthSessionKey);
+  if (token) {
+    const check = await fetch(syncApi+'/api/status',{headers:{Authorization:'Bearer '+token},cache:'no-store'}).catch(() => null);
+    if (check?.status === 401) { localStorage.removeItem(driveAuthSessionKey); token = null; }
+    else if (!check) throw new Error('O serviço de sincronização está indisponível.');
   }
-  return identityLoaded;
+  if (!token) {
+    const password = await appMessage({kind:'prompt',inputType:'password',title:'Acessar sincronização',message:'Digite a senha compartilhada do app. Ela será lembrada neste navegador por 30 dias.',inputLabel:'Senha de acesso',inputPlaceholder:'Senha compartilhada',confirmLabel:'Acessar'});
+    if (!password) throw new Error('Acesso cancelado.');
+    const response = await fetch(syncApi+'/api/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password}),cache:'no-store'});
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.token) throw new Error(data.error || 'Não foi possível abrir a sessão.');
+    token = data.token;
+    localStorage.setItem(driveAuthSessionKey,token);
+  }
+  const result = {value:token,expiresAt:Date.now()+30*24*60*60*1000,clientId:clientId || farmartDriveClientId,accountId:'shared-app'};
+  connectedDrive = {clientId:result.clientId,token:result};
+  return result;
 }
 
 function activeDriveToken(clientId) {
@@ -59,34 +64,16 @@ function forgetDriveToken(token) {
   if (connectedDrive?.token.value === token.value) connectedDrive = undefined;
 }
 
-function requestDriveToken(clientId) {
-  return new Promise((resolve, reject) => {
-    const client = google.accounts.oauth2.initTokenClient({
-      client_id: clientId,
-      scope: driveScope,
-      include_granted_scopes: false,
-      callback: response => {
-        if (!response.access_token || !google.accounts.oauth2.hasGrantedAllScopes(response, driveScope)) {
-          reject(new Error('A conta Google não autorizou o acesso ao backup.'));
-          return;
-        }
-        const token = {value:response.access_token, expiresAt:Date.now()+Number(response.expires_in || 3600)*1000};
-        connectedDrive = {clientId,token};
-        resolve(token);
-      },
-      error_callback: () => reject(new Error('A janela de acesso ao Google foi fechada ou bloqueada.'))
-    });
-    client.requestAccessToken({prompt:'select_account'});
-  });
-}
-
 async function driveFetch(url, token, options = {}) {
-  const response = await fetch(url, {
-    ...options,
-    headers: {...options.headers, Authorization:'Bearer '+token}
+  const response = await fetch(syncApi+'/api/drive/proxy', {
+    method:'POST',cache:'no-store',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+    body:JSON.stringify({url,method:options.method || 'GET',contentType:options.headers?.['Content-Type'],body:options.body})
   });
-  if (!response.ok) throw Object.assign(new Error('Não foi possível acessar o backup no Google Drive (HTTP '+response.status+').'),{status:response.status});
-  return response.json();
+  const raw = await response.text();
+  let data;
+  try { data = raw ? JSON.parse(raw) : {}; } catch { data = {error:raw}; }
+  if (!response.ok) throw Object.assign(new Error(data.error?.message || data.error || 'Não foi possível acessar o Google Drive (HTTP '+response.status+').'),{status:response.status});
+  return data;
 }
 
 function buildDriveBackup() {
@@ -187,13 +174,8 @@ async function enterWithDrive(button, status, restore) {
   }
   button.disabled = true;
   try {
-    if (!window.google?.accounts?.oauth2) {
-      await loadDriveIdentity();
-      status.textContent = 'Clique novamente em Entrar com Google para escolher a conta.';
-      return;
-    }
-    status.textContent = 'Aguardando autorização da conta Google…';
-    const token = await requestDriveToken(restore ? farmartDriveClientId : driveClient.value.trim() || farmartDriveClientId);
+    status.textContent = 'Validando acesso seguro…';
+    const token = await requestDriveToken(restore ? farmartDriveClientId : driveClient.value.trim() || farmartDriveClientId, restore ? 'restore' : 'connect');
     if (loginScreen.hidden) return;
     const verifier = await readSharedAdmin(token.value);
     if (loginScreen.hidden) return;
@@ -231,15 +213,23 @@ async function enterWithDrive(button, status, restore) {
 
 driveLogin.onclick = () => enterWithDrive(driveLogin,driveLoginStatus,true);
 driveReconnect.onclick = () => enterWithDrive(driveReconnect,driveReconnectStatus,false);
-if (navigator.onLine && !loginScreen.hidden) loadDriveIdentity().catch(() => {});
-
-function prepareDriveAccess() {
-  if (navigator.onLine && driveClient.value.trim()) loadDriveIdentity().catch(() => {});
-}
+function prepareDriveAccess() {}
 driveClient.addEventListener('change',prepareDriveAccess);
-document.querySelector('[data-tab="settings"]').addEventListener('click',prepareDriveAccess);
 
-async function runDriveOperation(operation, status = driveStatus) {
+async function connectGoogleDrive() {
+  const status = driveStatus;
+  try {
+    const session = await requestDriveToken(farmartDriveClientId,'connect');
+    status.textContent = 'Abrindo autorização inicial do Google…';
+    const response = await fetch(syncApi+'/api/oauth/start',{method:'POST',headers:{Authorization:'Bearer '+session.value},cache:'no-store'});
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.url) throw new Error(data.error || 'Não foi possível iniciar a autorização do Google.');
+    location.assign(data.url);
+  } catch (error) { status.textContent = error.message || 'Falha ao iniciar a autorização.'; }
+}
+document.getElementById('connectGoogleDrive')?.addEventListener('click',connectGoogleDrive);
+
+async function runDriveOperation(operation, status = driveStatus, authAction = 'operation') {
   const clientId = driveClient.value.trim();
   if (!/^[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/.test(clientId)) {
     status.textContent = 'Informe o ID de cliente OAuth do tipo Aplicativo da Web.';
@@ -253,15 +243,10 @@ async function runDriveOperation(operation, status = driveStatus) {
   driveUpload.disabled = driveRestore.disabled = driveAuto.disabled = document.getElementById('driveSync').disabled = true;
   try {
     localStorage.setItem(driveClientKey,clientId);
-    if (!window.google?.accounts?.oauth2) {
-      await loadDriveIdentity();
-      status.textContent = 'Acesso ao Google pronto. Clique novamente para escolher a conta.';
-      return;
-    }
     let token = activeDriveToken(clientId);
     if (!token) {
-      status.textContent = 'Aguardando autorização da conta Google…';
-      token = await requestDriveToken(clientId);
+      status.textContent = 'Validando acesso seguro…';
+      token = await requestDriveToken(clientId,authAction);
     }
     await operation(token);
   } catch (error) {
@@ -274,8 +259,8 @@ async function runDriveOperation(operation, status = driveStatus) {
 async function runAutomaticBackup() {
   if (!autoToken || autoBusy || !navigator.onLine) return;
   if (Date.now() >= autoToken.expiresAt) {
-    pauseAutomaticBackup(autoToken);
-    return;
+    try { autoToken = await requestDriveToken(autoToken.clientId,'backup'); }
+    catch { pauseAutomaticBackup(autoToken); return; }
   }
   const backup = buildDriveBackup();
   const snapshot = JSON.stringify(backup.profiles);
@@ -295,6 +280,7 @@ async function runAutomaticBackup() {
 
 function startAutomaticBackup(token, restored = false) {
   autoToken = token;
+  localStorage.setItem(driveAutoPreferenceKey,'true');
   if (restored) lastBackupProfiles = JSON.stringify(buildDriveBackup().profiles);
   driveAuto.textContent = 'Desativar backup automático';
   driveStatus.textContent = 'Backup automático ativo. O app verifica alterações a cada minuto.';
@@ -304,11 +290,13 @@ function pauseAutomaticBackup(token) {
   forgetDriveToken(token);
   if (autoToken !== token) return;
   autoToken = undefined;
+  localStorage.setItem(driveAutoPreferenceKey,'false');
   driveAuto.textContent = 'Reconectar backup automático';
-  driveStatus.textContent = 'Backup automático pausado. Reconecte sua conta Google para continuar.';
+  driveStatus.textContent = 'Backup automático pausado. Acesse novamente para continuar.';
 }
 
 function stopAutomaticBackup(message) {
+  localStorage.setItem(driveAutoPreferenceKey,'false');
   autoToken = undefined;
   lastBackupProfiles = undefined;
   driveAuto.textContent = 'Ativar backup automático';
@@ -324,13 +312,14 @@ driveAuto.onclick = () => {
     if (!driveAdmin.open) return;
     startAutomaticBackup(token);
     await runAutomaticBackup();
-  });
+  },driveStatus,'backup');
 };
 driveUpload.onclick = () => runDriveOperation(async token => {
   if (driveAdmin.open) await saveBackupToDrive(token.value);
 });
 driveRestore.onclick = () => runDriveOperation(token => restoreBackupFromDrive(token.value));
 setInterval(runAutomaticBackup,60_000);
+window.addEventListener('online',resumeStoredAutomaticBackup);
 window.addEventListener('online',runAutomaticBackup);
 
 
@@ -408,9 +397,6 @@ shareAdminButton.onclick = async () => {
     shareAdminButton.disabled = false;
   }
 };
-
-
-
 const backupHeaderButton = document.getElementById('backupHeaderButton');
 function updateBackupHeaderButton() {
   if (!backupHeaderButton) return;
@@ -431,7 +417,62 @@ backupHeaderButton?.addEventListener('click',() => {
     startAutomaticBackup(token);
     updateBackupHeaderButton();
     await runAutomaticBackup();
-  }).finally(() => { backupHeaderButton.disabled = false; updateBackupHeaderButton(); });
+  },driveStatus,'backup').finally(() => { backupHeaderButton.disabled = false; updateBackupHeaderButton(); });
 });
 setInterval(updateBackupHeaderButton,1000);
 updateBackupHeaderButton();
+
+function finishDriveOAuthRedirect() {
+  const params = new URLSearchParams(location.search);
+  if (params.get('drive') !== 'authorized') return;
+  history.replaceState(null,'',location.pathname+location.hash);
+  driveStatus.textContent = 'Google Drive autorizado para registros.farmart@gmail.com. O app já pode usar backup e sincronização sem novo pop-up.';
+  driveReconnectStatus.textContent = 'Drive conectado. A sincronização pode ser ativada neste navegador.';
+}
+
+async function completeDriveOAuthAction(action) {
+  try {
+    const clientId = driveClient.value.trim() || farmartDriveClientId;
+    const token = await requestDriveToken(clientId,action);
+    if (action === 'backup') {
+      startAutomaticBackup(token);
+      await runAutomaticBackup();
+    } else if (action === 'sync') {
+      await startDeliverySync(token);
+    } else if (action === 'connect') {
+      await startDeliverySync(token);
+      startAutomaticBackup(token);
+      if (!loginScreen.hidden) {
+        const picker = document.getElementById('cityPicker');
+        picker.open = true;
+        picker.querySelector('summary').focus();
+      }
+    } else if (action === 'restore') {
+      if (!loginScreen.hidden) {
+        await enterWithDrive(driveLogin,driveLoginStatus,true);
+      } else {
+        driveStatus.textContent = 'Conta Google conectada. Clique novamente para restaurar.';
+      }
+    } else {
+      driveStatus.textContent = 'Conta Google conectada nesta aba.';
+    }
+  } catch (error) {
+    driveStatus.textContent = error.message || 'Não foi possível renovar o acesso ao Google.';
+  }
+}
+
+finishDriveOAuthRedirect();
+
+async function resumeStoredAutomaticBackup() {
+  if (!navigator.onLine || autoToken || localStorage.getItem(driveAutoPreferenceKey) !== 'true' ||
+      !localStorage.getItem(driveAuthSessionKey)) return;
+  try {
+    const token = await requestDriveToken(driveClient.value.trim() || farmartDriveClientId,'backup');
+    startAutomaticBackup(token);
+    await runAutomaticBackup();
+  } catch (error) {
+    driveStatus.textContent = error.message || 'Backup automático aguardando reconexão.';
+  }
+}
+setTimeout(resumeStoredAutomaticBackup,0);
+
