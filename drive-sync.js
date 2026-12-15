@@ -6,6 +6,7 @@ const deliveryFields = ['createdAt','address','deliveryValue','payments','driver
 const syncFiles = new Map();
 
 let syncSession;
+let syncResumeAttempted = false;
 let syncRunning = false;let syncRenewing = false;
 let syncQueued = false;
 
@@ -204,7 +205,7 @@ async function syncDeliveries() {
     syncStatus.textContent = 'Entregas sincronizadas às '+new Date().toLocaleTimeString('pt-BR')+'.';
   } catch (error) {
     if (error.status === 401 || error.status === 403) pauseDeliverySync(session);
-    else syncStatus.textContent = 'Sincronização indisponível. O app tentará novamente.';
+    else syncStatus.textContent = 'Falha na sincronização: '+(error.message || 'o app tentará novamente.');
   } finally {
     syncRunning = false;
   }
@@ -303,4 +304,5 @@ syncHeaderButton?.addEventListener('click',() => {
 });
 setInterval(updateSyncHeaderButton,1000);
 updateSyncHeaderButton();
+
 
