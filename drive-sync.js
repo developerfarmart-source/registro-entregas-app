@@ -107,7 +107,7 @@ async function uploadDeliveryChanges(token, pending) {
     method:'POST',
     body:JSON.stringify({id:pending.id,changes:pending.changes})
   });
-  syncFiles.set(batch.id,batch);
+  syncFiles.set(batch.id,{...batch,changes:pending.changes});
 }
 
 async function readDeliveryChanges(token) {
@@ -304,5 +304,6 @@ syncHeaderButton?.addEventListener('click',() => {
 });
 setInterval(updateSyncHeaderButton,1000);
 updateSyncHeaderButton();
+
 
 
