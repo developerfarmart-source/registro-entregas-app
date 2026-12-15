@@ -691,3 +691,21 @@ html[data-theme="dark"] .table-wrap .duration-badge.red {
     border-bottom-color: #3a4a55 !important;
   }
 }
+
+
+/* Saída azul e chegada lilás, com contraste reforçado no modo escuro. */
+html[data-theme="dark"] .table-wrap .time-action.departure {
+  background: #263f58 !important;
+  border-color: #52799b !important;
+  color: #d3e8ff !important;
+}
+html[data-theme="dark"] .table-wrap .time-action.arrival {
+  background: #3a3153 !important;
+  border-color: #74619f !important;
+  color: #eadfff !important;
+}
+html[data-theme="dark"] .table-wrap .time-action:disabled {
+  background: #2b343c !important;
+  border-color: #46535c !important;
+  color: #a9b6bd !important;
+}
