@@ -488,5 +488,7 @@ html[data-theme="dark"] .theme-toggle:hover{background:#263a32;color:#fff}
 @media(max-width:800px){.theme-toggle{width:34px;height:34px;font-size:20px}.page-heading{flex-direction:row;align-items:center;justify-content:space-between}}
 
 /* Realce de linha suave, consistente com a paleta escura. */
-html[data-theme="dark"] .table-wrap tbody tr:hover{background:#26343e}
+html[data-theme="dark"] .table-wrap tbody tr{background:#1a2630}
+html[data-theme="dark"] .table-wrap tbody tr:nth-child(even){background:#202d37}
+html[data-theme="dark"] .table-wrap tbody tr:hover{background:#2d414d}
 html[data-theme="dark"] .table-wrap tbody tr:hover td{color:#e4edf1}
