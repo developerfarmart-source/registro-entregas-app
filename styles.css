@@ -658,3 +658,36 @@ html[data-theme="dark"] .table-wrap .duration-badge.red {
   background: #482a2a !important;
   color: #ff9e96 !important;
 }
+
+
+/* Prévia do relatório com contraste próprio no tema escuro (somente tela). */
+@media screen {
+  html[data-theme="dark"] #deliveryReportPreviewDialog {
+    background: #1a2630 !important;
+    border-color: #34434d !important;
+    color: #e8edf1 !important;
+  }
+  html[data-theme="dark"] #deliveryReportPreviewDialog .report-preview-content {
+    background: #1a2630 !important;
+    color: #e8edf1 !important;
+  }
+  html[data-theme="dark"] #deliveryReportPreviewDialog .report-preview-header {
+    border-bottom-color: #4bbd75 !important;
+  }
+  html[data-theme="dark"] #deliveryReportPreviewDialog .report-preview-header p,
+  html[data-theme="dark"] #deliveryReportPreviewDialog .report-delivery-details {
+    color: #b5c1c8 !important;
+  }
+  html[data-theme="dark"] #deliveryReportPreviewDialog .report-preview-header strong,
+  html[data-theme="dark"] #deliveryReportPreviewDialog .report-driver-heading h2,
+  html[data-theme="dark"] #deliveryReportPreviewDialog .report-driver-heading span,
+  html[data-theme="dark"] #deliveryReportPreviewDialog .report-delivery-title b {
+    color: #8de0ad !important;
+  }
+  html[data-theme="dark"] #deliveryReportPreviewDialog .report-driver-heading {
+    border-bottom-color: #45545e !important;
+  }
+  html[data-theme="dark"] #deliveryReportPreviewDialog .report-delivery-item {
+    border-bottom-color: #3a4a55 !important;
+  }
+}
