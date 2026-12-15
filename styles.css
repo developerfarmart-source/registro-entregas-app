@@ -709,3 +709,42 @@ html[data-theme="dark"] .table-wrap .time-action:disabled {
   border-color: #46535c !important;
   color: #a9b6bd !important;
 }
+
+
+/* Mantém a identidade verde do cabeçalho também no tema escuro. */
+html[data-theme="dark"] .topbar {
+  background: #0b9636 !important;
+  border-bottom-color: #087a2b !important;
+}
+html[data-theme="dark"] .topbar .brand,
+html[data-theme="dark"] .topbar .brand strong,
+html[data-theme="dark"] .topbar .brand-copy strong { color: #fff !important; }
+html[data-theme="dark"] .topbar .brand small,
+html[data-theme="dark"] .topbar .brand-copy small { color: #d9f1df !important; }
+html[data-theme="dark"] .topbar .brand-mark {
+  background: #fff !important;
+  color: #0b9636 !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] .topbar .city-chip {
+  background: #fff !important;
+  border-color: #fff !important;
+  color: #176b35 !important;
+}
+html[data-theme="dark"] .topbar .city-chip .dot { background: #0b9636 !important; }
+html[data-theme="dark"] .topbar .city-chip .dot::after { background: #fff !important; }
+html[data-theme="dark"] .topbar .sync-status { color: #e6f5eb !important; }
+html[data-theme="dark"] .topbar .sync-status i { background: #7fff00 !important; }
+html[data-theme="dark"] .topbar .sync-status[data-online="false"] i { background: #ff2424 !important; }
+html[data-theme="dark"] .topbar .exit-button {
+  background: transparent !important;
+  border-color: #ffffff80 !important;
+  color: #fff !important;
+}
+html[data-theme="dark"] .topbar .exit-button:hover { background: #ffffff20 !important; }
+html[data-theme="dark"] .topbar .theme-toggle {
+  background: #fff !important;
+  border-color: #fff !important;
+  color: #175b43 !important;
+}
+html[data-theme="dark"] .topbar .theme-toggle:hover { background: #edf5f0 !important; color: #175b43 !important; }
