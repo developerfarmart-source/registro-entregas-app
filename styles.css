@@ -541,3 +541,50 @@ html[data-theme="dark"] .message-dialog .message-body textarea::placeholder {
   color: #9aaab3 !important;
   opacity: 1;
 }
+
+
+/* Ajustes de controles personalizados e estatísticas no tema escuro. */
+html[data-theme="dark"] .table-wrap .add-payment,
+html[data-theme="dark"] .table-wrap .note-button { color: #8de0ad !important; }
+html[data-theme="dark"] .table-wrap .add-payment:hover,
+html[data-theme="dark"] .table-wrap .note-button:hover { color: #c5f3d3 !important; }
+html[data-theme="dark"] .table-wrap .driver-select-trigger {
+  background: #111b23 !important;
+  border-color: #455560 !important;
+  color: #f1f5f7 !important;
+}
+html[data-theme="dark"] .table-wrap .driver-select-caret { color: #b9c6cc !important; }
+html[data-theme="dark"] .driver-select-menu {
+  background: #1b2731 !important;
+  border-color: #455560 !important;
+  color: #e6edf1 !important;
+}
+html[data-theme="dark"] .driver-menu-option,
+html[data-theme="dark"] .driver-menu-add {
+  background: transparent;
+  color: #e6edf1 !important;
+}
+html[data-theme="dark"] .driver-menu-option:hover,
+html[data-theme="dark"] .driver-menu-option.selected,
+html[data-theme="dark"] .driver-menu-add:hover {
+  background: #263a32 !important;
+  color: #a7edbc !important;
+}
+html[data-theme="dark"] .driver-menu-divider { border-color: #455560; }
+html[data-theme="dark"] .statistics-dialog .statistics-overview strong { color: #8de0ad !important; }
+html[data-theme="dark"] .statistics-dialog .statistics-overview span,
+html[data-theme="dark"] .statistics-dialog .statistics-overview p { color: #b1bec5 !important; }
+html[data-theme="dark"] .statistics-dialog .driver-stats-period { color: #b1bec5; }
+html[data-theme="dark"] .statistics-dialog .driver-stats-period.active {
+  background: #2d414d !important;
+  color: #a7edbc !important;
+  box-shadow: none;
+}
+html[data-theme="dark"] .statistics-dialog .driver-stat-row {
+  background: #202e38 !important;
+  border-color: #3b4c57 !important;
+}
+html[data-theme="dark"] .statistics-dialog .driver-stat-main strong { color: #eef3f6 !important; }
+html[data-theme="dark"] .statistics-dialog .driver-stat-main span,
+html[data-theme="dark"] .statistics-dialog .driver-stat-empty { color: #b1bec5 !important; }
+html[data-theme="dark"] .statistics-dialog .driver-stat-track { background: #34424d !important; }
