@@ -588,3 +588,12 @@ html[data-theme="dark"] .statistics-dialog .driver-stat-main strong { color: #ee
 html[data-theme="dark"] .statistics-dialog .driver-stat-main span,
 html[data-theme="dark"] .statistics-dialog .driver-stat-empty { color: #b1bec5 !important; }
 html[data-theme="dark"] .statistics-dialog .driver-stat-track { background: #34424d !important; }
+
+
+/* A data e a hora da entrega precisam se destacar no tema escuro. */
+html[data-theme="dark"] .table-wrap .date-primary {
+  color: #edf3f5 !important;
+}
+html[data-theme="dark"] .table-wrap .date-time {
+  color: #b8c5cc !important;
+}
