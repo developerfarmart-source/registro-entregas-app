@@ -786,4 +786,4 @@ html[data-theme="dark"] .table-wrap .change-positive .change-label,html[data-the
 
 /* Igualar o rótulo de troco para ao rótulo Troco e inclinar levemente a lua. */
 .table-wrap .payment-line .change-info.change-prompt{font-size:10px}
-.theme-toggle span[aria-hidden="true"]{display:inline-block;transform:rotate(-15deg)}
+.theme-toggle span[aria-hidden="true"]{display:inline-block;transform:rotate(-30deg)}
