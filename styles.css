@@ -781,3 +781,5 @@ html[data-theme="dark"] .table-wrap .change-positive .change-label,html[data-the
 /* Tamanhos iguais para a confirmação e os valores do troco. */
 .table-wrap .payment-line .change-info.change-even,.table-wrap .payment-line .change-positive .change-label{font-size:10px}
 .table-wrap .payment-line .change-positive .change-value{font-size:12px}
+/* Mensagem de erro de troco no mesmo tamanho do rótulo Troco:. */
+.table-wrap .payment-line .change-info.change-error{font-size:10px}
