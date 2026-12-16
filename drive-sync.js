@@ -4,6 +4,7 @@ const syncButton = document.getElementById('driveSync');
 const syncStatus = document.getElementById('driveSyncStatus');
 const deliveryFields = ['createdAt','address','deliveryValue','payments','driverId','departure','arrival','note','city'];
 const syncFiles = new Map();
+let syncCursor = 0;
 
 let syncSession;
 let syncResumeAttempted = false;
@@ -110,13 +111,36 @@ async function uploadDeliveryChanges(token, pending) {
   syncFiles.set(batch.id,{...batch,changes:pending.changes});
 }
 
-async function readDeliveryChanges(token) {
-  const result = await syncFetch('/changes',token);
-  for (const file of result.files || []) {
-    if (syncFiles.has(file.id)) continue;
-    const batch = await syncFetch('/changes/'+encodeURIComponent(file.id),token);
-    if (!Array.isArray(batch.changes)) throw new Error('O serviço retornou um lote de alterações inválido.');
-    syncFiles.set(file.id,batch);
+async function readDeliveryChanges(token, session) {
+  // O cursor representa somente lotes já recebidos em ordem do servidor.
+  // Não avance ao enviar um lote: outros navegadores podem ter inserido lotes anteriores.
+  for (;;) {
+    const result = await syncFetch('/changes?after='+encodeURIComponent(syncCursor),token);
+    if (syncSession !== session) return [];
+    if (!Array.isArray(result.files)) throw new Error('O serviço retornou uma lista de lotes inválida.');
+    if (result.incremental !== true) {
+      // Compatibilidade com uma versão anterior do Worker.
+      for (const file of result.files) {
+        if (syncFiles.has(file.id)) continue;
+        const batch = await syncFetch('/changes/'+encodeURIComponent(file.id),token);
+        if (syncSession !== session) return [];
+        if (!Array.isArray(batch.changes)) throw new Error('O serviço retornou um lote de alterações inválido.');
+        syncFiles.set(file.id,batch);
+      }
+      break;
+    }
+    let nextCursor = syncCursor;
+    for (const batch of result.files) {
+      if (!Number.isSafeInteger(batch.seq) || batch.seq <= nextCursor ||
+          typeof batch.id !== 'string' || !Array.isArray(batch.changes)) {
+        throw new Error('O serviço retornou um lote incremental inválido.');
+      }
+      nextCursor = batch.seq;
+    }
+    if (result.hasMore && nextCursor === syncCursor) throw new Error('O cursor de sincronização não avançou.');
+    for (const batch of result.files) syncFiles.set(batch.id,batch);
+    syncCursor = nextCursor;
+    if (!result.hasMore) break;
   }
   return [...syncFiles.values()].sort((a,b) =>
     (a.seq || 0)-(b.seq || 0) || a.createdTime.localeCompare(b.createdTime) || a.id.localeCompare(b.id)
@@ -187,7 +211,7 @@ async function syncDeliveries() {
       localStorage.setItem(key,JSON.stringify({...checkpoint,pending}));
     }
     if (pending) await uploadDeliveryChanges(token,pending);
-    const batches = await readDeliveryChanges(token);
+    const batches = await readDeliveryChanges(token,session);
     if (syncSession !== session) return;
     const latest = syncSnapshot();
     const unposted = deliveryChanges(pending?.snapshot || snapshot,latest);
@@ -228,6 +252,7 @@ function stopDeliverySync(message) {
 
 async function startDeliverySync(token) {
   syncFiles.clear();
+  syncCursor = 0;
   syncSession = {...token,key:'entrega-sync:shared-app'};
   localStorage.setItem(syncPreferenceKey,JSON.stringify({enabled:true,clientId:token.clientId}));
   syncButton.textContent = 'Desativar sincronização de entregas';
