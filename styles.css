@@ -777,3 +777,7 @@ html[data-theme="dark"] .driver-summary strong { color: #9be7b2 !important; }
 .table-wrap .change-positive .change-label{font-size:10px;font-weight:700}
 .table-wrap .change-positive .change-value{font-size:14px;font-weight:800;letter-spacing:-.2px}
 html[data-theme="dark"] .table-wrap .change-positive .change-label,html[data-theme="dark"] .table-wrap .change-positive .change-value{color:#8de0ad}
+
+/* Tamanhos iguais para a confirmação e os valores do troco. */
+.table-wrap .payment-line .change-info.change-even,.table-wrap .payment-line .change-positive .change-label{font-size:10px}
+.table-wrap .payment-line .change-positive .change-value{font-size:12px}
