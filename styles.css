@@ -795,3 +795,7 @@ html[data-theme="dark"] .table-wrap .change-positive .change-label,html[data-the
 
 /* Erro de troco em vermelho no tema escuro. */
 html[data-theme="dark"] .table-wrap .payment-line .change-info.change-error { color: #ff6b6b !important; }
+
+
+/* Centraliza a lua dentro do botao, inclusive com a inclinacao. */
+.theme-toggle span[aria-hidden="true"] { width: 1em; height: 1em; display: grid; place-items: center; line-height: 1; }
