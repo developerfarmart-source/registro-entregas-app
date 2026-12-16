@@ -21,6 +21,33 @@
 html[data-theme="dark"] .driver-stat-average{color:#b1bec5}
 html[data-theme="dark"] .driver-stat-average strong{color:#a6dfb6}
 html[data-theme="dark"] .statistics-dialog .driver-stat-main span{color:#a6dfb6!important}
+/* Mantém as estatísticas compactas para caber na área visível. */
+.statistics-dialog{max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px)}
+.statistics-dialog .modal-head{padding:14px 24px 12px}
+.statistics-dialog .modal-head .eyebrow{margin-bottom:5px}
+.statistics-dialog .modal-head h2{font-size:24px;line-height:1.2}
+.statistics-dialog .statistics-body{padding:14px 24px 14px}
+.statistics-dialog .driver-stats-period{padding:7px 10px}
+.statistics-dialog .statistics-date-label{margin-top:10px;gap:4px}
+.statistics-dialog .statistics-date-label input{height:33px}
+.statistics-dialog .statistics-overview{margin:10px 0 8px;padding:9px 14px}
+.statistics-dialog .statistics-overview div{gap:2px}
+.statistics-dialog .driver-stat-list{gap:5px}
+.statistics-dialog .driver-stat-row{padding:7px 12px;gap:4px 12px}
+.statistics-dialog .statistics-note{margin-top:8px}
+@media (max-width:520px){
+  .statistics-dialog .modal-head{padding:12px 16px 10px}
+  .statistics-dialog .modal-head h2{font-size:21px}
+  .statistics-dialog .statistics-body{padding:12px 16px}
+}
+@media (max-height:690px) and (min-width:680px){
+  .statistics-dialog{width:min(820px,calc(100vw - 28px))}
+  .statistics-dialog .driver-stat-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+}
+@media (min-width:760px){
+  .statistics-dialog:has(.driver-stat-row:nth-child(7)){width:min(900px,calc(100vw - 28px))}
+  .statistics-dialog:has(.driver-stat-row:nth-child(7)) .driver-stat-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+}
 /* Resumo das estatísticas na primeira página do relatório PDF. */
 #deliveryReportContent .report-statistics-table{width:100%;min-width:0;table-layout:auto;border-collapse:collapse;margin:20px 0 10px;font-size:13px;font-variant-numeric:tabular-nums}
 #deliveryReportContent .report-statistics-table th,#deliveryReportContent .report-statistics-table td{height:auto;min-width:0;padding:10px 12px;border-bottom:1px solid #dce7df;font-size:12px;color:inherit;letter-spacing:0;text-align:right;white-space:normal}
