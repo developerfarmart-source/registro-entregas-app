@@ -770,3 +770,10 @@ html[data-theme="dark"] .driver-summary strong { color: #9be7b2 !important; }
 .table-wrap.requires-horizontal-scroll { overflow-x: auto !important; }
 .table-wrap.requires-horizontal-scroll table { width: max(100%, 1500px) !important; min-width: 1500px !important; }
 
+
+
+/* Valor do troco em uma segunda linha, com destaque */
+.table-wrap .payment-line .change-info.change-positive{display:flex;flex:0 0 78px;width:78px;min-width:78px;max-width:78px;flex-direction:column;align-items:center;justify-content:center;gap:1px;text-align:center;white-space:normal;line-height:1.15}
+.table-wrap .change-positive .change-label{font-size:10px;font-weight:700}
+.table-wrap .change-positive .change-value{font-size:14px;font-weight:800;letter-spacing:-.2px}
+html[data-theme="dark"] .table-wrap .change-positive .change-label,html[data-theme="dark"] .table-wrap .change-positive .change-value{color:#8de0ad}
