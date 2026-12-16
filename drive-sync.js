@@ -9,7 +9,11 @@ let syncCursor = 0;
 let syncSession;
 let syncResumeAttempted = false;
 let syncRunning = false;let syncRenewing = false;
-let deliveryCloudQueued = false;
+const deliveryCloudDelay = 30_000;
+const deliveryCloudMaxDelay = 120_000;
+const deliveryCloudPendingKey = 'entrega-cloud-update-pending-v1';
+let deliveryCloudPending;
+let deliveryCloudTimer;
 let deliveryCloudRunning = false;
 const sameValue = (a,b) => JSON.stringify(a) === JSON.stringify(b);
 const deliveryKey = (user,id) => user+':'+id;
@@ -260,7 +264,7 @@ async function startDeliverySync(token) {
   syncSession = {...token,key:'entrega-sync:shared-app'};
   localStorage.setItem(syncPreferenceKey,JSON.stringify({enabled:true,clientId:token.clientId}));
   syncButton.textContent = 'Desativar sincronização de entregas';
-  syncStatus.textContent = 'Sincronização ativa ao registrar saída, chegada, excluir entrega ou reconectar à internet.';
+  syncStatus.textContent = 'Sincronização ativa: agrupa ações após 30 segundos (máximo 2 minutos) e envia ao reconectar à internet.';
   return Boolean(syncSession);
 }
 
@@ -292,30 +296,79 @@ syncButton.onclick = () => {
   });
 };
 
-// Somente operações concluídas e a volta da internet acionam a nuvem.
+// Agrupa operações concluídas após 30s de pausa, com espera máxima de 2min.
+function clearDeliveryCloudTimer() {
+  clearTimeout(deliveryCloudTimer);
+  deliveryCloudTimer = undefined;
+}
+function rememberDeliveryCloudPending() {
+  localStorage.setItem(deliveryCloudPendingKey,JSON.stringify(deliveryCloudPending));
+}
+function armDeliveryCloudTimer() {
+  clearDeliveryCloudTimer();
+  if (!deliveryCloudPending || deliveryCloudRunning || !navigator.onLine) return;
+  const delay = deliveryCloudPending.due - Date.now();
+  if (delay <= 0) {
+    void flushDeliveryCloudUpdates();
+  } else {
+    deliveryCloudTimer = setTimeout(() => {
+      deliveryCloudTimer = undefined;
+      void flushDeliveryCloudUpdates();
+    },delay);
+  }
+}
 async function flushDeliveryCloudUpdates() {
-  if (deliveryCloudRunning || !navigator.onLine) return;
+  if (deliveryCloudRunning || !deliveryCloudPending || !navigator.onLine) return;
+  if (deliveryCloudPending.due > Date.now()) { armDeliveryCloudTimer(); return; }
+  clearDeliveryCloudTimer();
+  const batch = deliveryCloudPending;
+  const marker = JSON.stringify(batch);
+  deliveryCloudPending = undefined;
   deliveryCloudRunning = true;
   try {
-    while (deliveryCloudQueued && navigator.onLine) {
-      deliveryCloudQueued = false;
-      resumeStoredDeliverySync();
-      resumeStoredAutomaticBackup();
-      // Primeiro incorpora alterações de outros navegadores; depois salva o backup.
-      if (syncSession) await syncDeliveries();
-      if (autoToken) await runAutomaticBackup();
-    }
+    resumeStoredDeliverySync();
+    resumeStoredAutomaticBackup();
+    // Primeiro incorpora alterações de outros navegadores; depois salva o backup.
+    if (syncSession) await syncDeliveries();
+    if (autoToken) await runAutomaticBackup();
   } finally {
     deliveryCloudRunning = false;
+    // Não apaga uma ação nova registrada durante o envio.
+    if (!deliveryCloudPending && localStorage.getItem(deliveryCloudPendingKey) === marker) {
+      localStorage.removeItem(deliveryCloudPendingKey);
+    }
+    armDeliveryCloudTimer();
   }
 }
 function requestDeliveryCloudUpdate() {
-  deliveryCloudQueued = true;
-  void flushDeliveryCloudUpdates();
+  const now = Date.now();
+  const first = deliveryCloudPending?.first ?? now;
+  const overdue = deliveryCloudPending?.due <= now ? deliveryCloudPending.due : Infinity;
+  deliveryCloudPending = {first,due:Math.min(now + deliveryCloudDelay,first + deliveryCloudMaxDelay,overdue)};
+  rememberDeliveryCloudPending();
+  armDeliveryCloudTimer();
+}
+function reconnectDeliveryCloud() {
+  const now = Date.now();
+  deliveryCloudPending = {first:deliveryCloudPending?.first ?? now,due:now};
+  rememberDeliveryCloudPending();
+  armDeliveryCloudTimer();
+}
+function resumePendingDeliveryCloudUpdate() {
+  // Retoma uma ação já registrada mesmo se o app foi fechado antes de enviar.
+  try {
+    const pending = JSON.parse(localStorage.getItem(deliveryCloudPendingKey) || 'null');
+    if (pending && Number.isFinite(pending.first) && Number.isFinite(pending.due)) {
+      deliveryCloudPending = pending;
+      armDeliveryCloudTimer();
+    }
+  } catch {}
 }
 resumeStoredDeliverySync();
 window.addEventListener('delivery-cloud-update',requestDeliveryCloudUpdate);
-window.addEventListener('online',requestDeliveryCloudUpdate);
+window.addEventListener('online',reconnectDeliveryCloud);
+window.addEventListener('offline',clearDeliveryCloudTimer);
+resumePendingDeliveryCloudUpdate();
 const syncHeaderButton = document.getElementById('syncHeaderButton');
 function updateSyncHeaderButton() {
   if (!syncHeaderButton) return;
