@@ -9,13 +9,8 @@ let syncCursor = 0;
 let syncSession;
 let syncResumeAttempted = false;
 let syncRunning = false;let syncRenewing = false;
-let syncQueued = false;
-
-function flushQueuedSync() {
-  if (!syncQueued || !syncSession || !navigator.onLine || syncRunning || syncRenewing) return;
-  syncQueued = false;
-  queueMicrotask(() => { if (syncSession) void syncDeliveries(); });
-}
+let deliveryCloudQueued = false;
+let deliveryCloudRunning = false;
 const sameValue = (a,b) => JSON.stringify(a) === JSON.stringify(b);
 const deliveryKey = (user,id) => user+':'+id;
 
@@ -210,7 +205,16 @@ async function syncDeliveries() {
       pending = {id:crypto.randomUUID(),changes,snapshot};
       localStorage.setItem(key,JSON.stringify({...checkpoint,pending}));
     }
-    if (pending) await uploadDeliveryChanges(token,pending);
+    if (pending) {
+      await uploadDeliveryChanges(token,pending);
+      // Se havia um lote pendente, envie também as alterações já salvas antes deste evento.
+      const additional = deliveryChanges(pending.snapshot,snapshot);
+      if (additional.length) {
+        pending = {id:crypto.randomUUID(),changes:additional,snapshot};
+        localStorage.setItem(key,JSON.stringify({...checkpoint,pending}));
+        await uploadDeliveryChanges(token,pending);
+      }
+    }
     const batches = await readDeliveryChanges(token,session);
     if (syncSession !== session) return;
     const latest = syncSnapshot();
@@ -229,7 +233,7 @@ async function syncDeliveries() {
     syncStatus.textContent = 'Entregas sincronizadas às '+new Date().toLocaleTimeString('pt-BR')+'.';
   } catch (error) {
     if (error.status === 401 || error.status === 403) pauseDeliverySync(session);
-    else syncStatus.textContent = 'Falha na sincronização: '+(error.message || 'o app tentará novamente.');
+    else syncStatus.textContent = 'Falha na sincronização: '+(error.message || 'tentará na próxima ação ou reconexão.');
   } finally {
     syncRunning = false;
   }
@@ -256,30 +260,26 @@ async function startDeliverySync(token) {
   syncSession = {...token,key:'entrega-sync:shared-app'};
   localStorage.setItem(syncPreferenceKey,JSON.stringify({enabled:true,clientId:token.clientId}));
   syncButton.textContent = 'Desativar sincronização de entregas';
-  await syncDeliveries();
+  syncStatus.textContent = 'Sincronização ativa ao registrar saída, chegada, excluir entrega ou reconectar à internet.';
   return Boolean(syncSession);
 }
 
-async function resumeStoredDeliverySync() {
-  if (!navigator.onLine || syncSession || syncResumeAttempted) return;
+function resumeStoredDeliverySync() {
+  if (syncSession || syncResumeAttempted) return;
   let preference, activeSession;
   try {
     preference = JSON.parse(localStorage.getItem(syncPreferenceKey) || 'null');
     activeSession = JSON.parse(localStorage.getItem(ACTIVE_SESSION_KEY) || 'null');
   } catch { return; }
-  if (!preference?.enabled || !preference.clientId || activeSession?.type !== 'city') return; syncResumeAttempted = true;
-  try {
-    if (!localStorage.getItem(driveAuthSessionKey)) {
-      syncButton.textContent = 'Reconectar sincronização de entregas';
-      syncStatus.textContent = 'A sessão compartilhada expirou. Clique para entrar novamente.';
-      return;
-    }
-    const token = await requestDriveToken(preference.clientId,'sync');
-    await startDeliverySync(token);
-  } catch {
+  if (!preference?.enabled || !preference.clientId || activeSession?.type !== 'city') return;
+  syncResumeAttempted = true;
+  const token = storedDriveSession(preference.clientId);
+  if (!token) {
     syncButton.textContent = 'Reconectar sincronização de entregas';
-    syncStatus.textContent = 'Não foi possível retomar a sincronização. Entre novamente para continuar.';
+    syncStatus.textContent = 'A sessão compartilhada expirou. Clique para entrar novamente.';
+    return;
   }
+  void startDeliverySync(token);
 }
 
 syncButton.onclick = () => {
@@ -292,20 +292,30 @@ syncButton.onclick = () => {
   });
 };
 
-setTimeout(resumeStoredDeliverySync,0);
-setInterval(() => syncSession ? syncDeliveries() : resumeStoredDeliverySync(),30_000);
-window.addEventListener('online',() => syncSession ? syncDeliveries() : resumeStoredDeliverySync());
-// Envia as alterações imediatamente após criar entrega, saída ou chegada.
-document.addEventListener('click', event => {
-  const action = event.target.closest?.('#addDelivery, #deliveryRows .departure, #deliveryRows .arrival');
-  if (!action || !syncSession) return;
-  const sendWhenReady = () => {
-    if (!syncSession) return;
-    if (syncRunning || syncRenewing) { setTimeout(sendWhenReady, 100); return; }
-    void syncDeliveries();
-  };
-  queueMicrotask(sendWhenReady);
-});
+// Somente operações concluídas e a volta da internet acionam a nuvem.
+async function flushDeliveryCloudUpdates() {
+  if (deliveryCloudRunning || !navigator.onLine) return;
+  deliveryCloudRunning = true;
+  try {
+    while (deliveryCloudQueued && navigator.onLine) {
+      deliveryCloudQueued = false;
+      resumeStoredDeliverySync();
+      resumeStoredAutomaticBackup();
+      // Primeiro incorpora alterações de outros navegadores; depois salva o backup.
+      if (syncSession) await syncDeliveries();
+      if (autoToken) await runAutomaticBackup();
+    }
+  } finally {
+    deliveryCloudRunning = false;
+  }
+}
+function requestDeliveryCloudUpdate() {
+  deliveryCloudQueued = true;
+  void flushDeliveryCloudUpdates();
+}
+resumeStoredDeliverySync();
+window.addEventListener('delivery-cloud-update',requestDeliveryCloudUpdate);
+window.addEventListener('online',requestDeliveryCloudUpdate);
 const syncHeaderButton = document.getElementById('syncHeaderButton');
 function updateSyncHeaderButton() {
   if (!syncHeaderButton) return;
