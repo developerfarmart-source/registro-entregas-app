@@ -55,6 +55,12 @@ async function requestDriveToken(clientId, action = 'operation') {
   return result;
 }
 
+// A sessão armazenada será validada pelo servidor na próxima operação permitida.
+function storedDriveSession(clientId) {
+  const token = localStorage.getItem(driveAuthSessionKey);
+  return token ? {value:token,expiresAt:Date.now()+30*24*60*60*1000,clientId:clientId || farmartDriveClientId,accountId:'shared-app'} : undefined;
+}
+
 function activeDriveToken(clientId) {
   const token = connectedDrive?.token;
   return connectedDrive?.clientId === clientId && token.expiresAt > Date.now() ? token : undefined;
@@ -272,7 +278,7 @@ async function runAutomaticBackup() {
     lastBackupProfiles = snapshot;
   } catch (error) {
     if (error.status === 401 || error.status === 403) pauseAutomaticBackup(token);
-    else if (autoToken) driveStatus.textContent = 'Backup automático indisponível. O app tentará novamente.';
+    else if (autoToken) driveStatus.textContent = 'Backup indisponível. Tentará novamente na próxima ação permitida ou reconexão.';
   } finally {
     autoBusy = false;
   }
@@ -283,7 +289,7 @@ function startAutomaticBackup(token, restored = false) {
   localStorage.setItem(driveAutoPreferenceKey,'true');
   if (restored) lastBackupProfiles = JSON.stringify(buildDriveBackup().profiles);
   driveAuto.textContent = 'Desativar backup automático';
-  driveStatus.textContent = 'Backup automático ativo. O app verifica alterações a cada minuto.';
+  driveStatus.textContent = 'Backup ativo ao registrar saída, chegada, excluir entrega ou reconectar à internet.';
 }
 
 function pauseAutomaticBackup(token) {
@@ -311,16 +317,13 @@ driveAuto.onclick = () => {
   runDriveOperation(async token => {
     if (!driveAdmin.open) return;
     startAutomaticBackup(token);
-    await runAutomaticBackup();
   },driveStatus,'backup');
 };
 driveUpload.onclick = () => runDriveOperation(async token => {
   if (driveAdmin.open) await saveBackupToDrive(token.value);
 });
 driveRestore.onclick = () => runDriveOperation(token => restoreBackupFromDrive(token.value));
-setInterval(runAutomaticBackup,60_000);
-window.addEventListener('online',resumeStoredAutomaticBackup);
-window.addEventListener('online',runAutomaticBackup);
+// Os eventos permitidos são coordenados pelo drive-sync.js; não há timer de backup.
 
 
 const adminDriveKind = 'registro-entregas-admin-v1';
@@ -416,7 +419,6 @@ backupHeaderButton?.addEventListener('click',() => {
   void runDriveOperation(async token => {
     startAutomaticBackup(token);
     updateBackupHeaderButton();
-    await runAutomaticBackup();
   },driveStatus,'backup').finally(() => { backupHeaderButton.disabled = false; updateBackupHeaderButton(); });
 });
 setInterval(updateBackupHeaderButton,1000);
@@ -436,7 +438,6 @@ async function completeDriveOAuthAction(action) {
     const token = await requestDriveToken(clientId,action);
     if (action === 'backup') {
       startAutomaticBackup(token);
-      await runAutomaticBackup();
     } else if (action === 'sync') {
       await startDeliverySync(token);
     } else if (action === 'connect') {
@@ -463,16 +464,15 @@ async function completeDriveOAuthAction(action) {
 
 finishDriveOAuthRedirect();
 
-async function resumeStoredAutomaticBackup() {
-  if (!navigator.onLine || autoToken || localStorage.getItem(driveAutoPreferenceKey) !== 'true' ||
-      !localStorage.getItem(driveAuthSessionKey)) return;
-  try {
-    const token = await requestDriveToken(driveClient.value.trim() || farmartDriveClientId,'backup');
-    startAutomaticBackup(token);
-    await runAutomaticBackup();
-  } catch (error) {
-    driveStatus.textContent = error.message || 'Backup automático aguardando reconexão.';
+function resumeStoredAutomaticBackup() {
+  if (autoToken || localStorage.getItem(driveAutoPreferenceKey) !== 'true') return;
+  const token = storedDriveSession(driveClient.value.trim() || farmartDriveClientId);
+  if (!token) {
+    driveStatus.textContent = 'Backup aguardando nova autorização.';
+    return;
   }
+  startAutomaticBackup(token);
+  updateBackupHeaderButton();
 }
-setTimeout(resumeStoredAutomaticBackup,0);
+resumeStoredAutomaticBackup();
 
