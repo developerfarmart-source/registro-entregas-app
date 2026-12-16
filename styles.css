@@ -783,3 +783,7 @@ html[data-theme="dark"] .table-wrap .change-positive .change-label,html[data-the
 .table-wrap .payment-line .change-positive .change-value{font-size:12px}
 /* Mensagem de erro de troco no mesmo tamanho do rótulo Troco:. */
 .table-wrap .payment-line .change-info.change-error{font-size:10px}
+
+/* Igualar o rótulo de troco para ao rótulo Troco e inclinar levemente a lua. */
+.table-wrap .payment-line .change-info.change-prompt{font-size:10px}
+.theme-toggle span[aria-hidden="true"]{display:inline-block;transform:rotate(-15deg)}
