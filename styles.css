@@ -791,3 +791,7 @@ html[data-theme="dark"] .table-wrap .change-positive .change-label,html[data-the
 
 /* Lua com inclinação mais visível */
 .theme-toggle span[aria-hidden="true"] { transform: rotate(-30deg); }
+
+
+/* Erro de troco em vermelho no tema escuro. */
+html[data-theme="dark"] .table-wrap .payment-line .change-info.change-error { color: #ff6b6b !important; }
