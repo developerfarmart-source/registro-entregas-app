@@ -10,18 +10,22 @@
   function checkForOverlap() {
     if (checking) return;
     checking = true;
-
-    // Testa no layout fluido primeiro. Só ativa a rolagem se um controle ultrapassar sua célula.
     wrap.classList.remove('requires-horizontal-scroll');
-    const cells = [...rows.rows].flatMap(row => [...row.cells]);
-    const controls = 'input:not([type="hidden"]),select,textarea,button,.duration-badge,.time-stamp';
-    const overlaps = cells.some(cell => {
-      const bounds = cell.getBoundingClientRect();
-      return [...cell.querySelectorAll(controls)].some(element => {
-        if (!element.getClientRects().length) return false;
-        const rect = element.getBoundingClientRect();
-        return rect.left < bounds.left - 1 || rect.right > bounds.right + 1;
-      });
+
+    const selectors = 'input:not([type="hidden"]),select,textarea,button,.duration-badge,.time-stamp';
+    const overlaps = [...rows.rows].some(row => {
+      const controls = [...row.cells].flatMap((cell, cellIndex) =>
+        [...cell.querySelectorAll(selectors)]
+          .filter(element => element.getClientRects().length)
+          .map(element => ({ cellIndex, rect: element.getBoundingClientRect() }))
+      );
+
+      return controls.some((first, index) => controls.slice(index + 1).some(second => {
+        if (first.cellIndex === second.cellIndex) return false;
+        const horizontal = Math.min(first.rect.right, second.rect.right) - Math.max(first.rect.left, second.rect.left);
+        const vertical = Math.min(first.rect.bottom, second.rect.bottom) - Math.max(first.rect.top, second.rect.top);
+        return horizontal > 2 && vertical > 2;
+      }));
     });
 
     wrap.classList.toggle('requires-horizontal-scroll', overlaps);
@@ -55,4 +59,3 @@
   window.addEventListener('resize', scheduleCheck, { passive: true });
   scheduleCheck();
 })();
-
