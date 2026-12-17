@@ -799,3 +799,38 @@ html[data-theme="dark"] .table-wrap .payment-line .change-info.change-error { co
 
 /* Centraliza a lua dentro do botao, inclusive com a inclinacao. */
 .theme-toggle span[aria-hidden="true"] { width: 1em; height: 1em; display: grid; place-items: center; line-height: 1; }
+
+/* Mantém pagamento e troco dentro da própria coluna, com espaçamento constante. */
+.table-wrap .payment-cell,
+.table-wrap .payment-lines {
+  width: 100%; min-width: 0; max-width: 100%;
+}
+.table-wrap .payment-line {
+  display: grid;
+  width: 100%; min-width: 0; max-width: 100%;
+  grid-template-columns: minmax(0, 90px) minmax(0, 72px) minmax(0, 78px) minmax(0, 72px);
+  gap: 4px;
+  align-items: center;
+  justify-content: start;
+}
+.table-wrap .payment-line:has(.change-for):has(.remove-pay) {
+  grid-template-columns: minmax(0, 90px) minmax(0, 72px) minmax(0, 78px) minmax(0, 72px) 28px;
+}
+.table-wrap .payment-line select,
+.table-wrap .payment-line .payment-amount,
+.table-wrap .payment-line .change-for,
+.table-wrap .payment-line .change-info:not([hidden]) {
+  width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box;
+}
+.table-wrap .payment-line select { grid-area: 1 / 1; }
+.table-wrap .payment-line .payment-amount { grid-area: 1 / 2; }
+.table-wrap .payment-line .change-info:not([hidden]) {
+  grid-area: 1 / 3;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  white-space: normal; overflow-wrap: anywhere; text-align: center;
+}
+.table-wrap .payment-line .change-info[hidden] { display: none !important; }
+.table-wrap .payment-line .change-for { grid-area: 1 / 4; }
+.table-wrap .payment-line .remove-pay { grid-area: 1 / 3; }
+.table-wrap .payment-line:has(.change-for) .remove-pay { grid-area: 1 / 5; }
