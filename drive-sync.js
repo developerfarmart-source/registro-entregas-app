@@ -15,6 +15,144 @@ const deliveryCloudPendingKey = 'entrega-cloud-update-pending-v1';
 let deliveryCloudPending;
 let deliveryCloudTimer;
 let deliveryCloudRunning = false;
+
+// Canal passivo de notificações: não consulta a nuvem enquanto não há eventos.
+let deliveryEventSocket, deliveryEventConnecting, deliveryEventRetryTimer, deliveryRemoteTimer;
+let deliveryEventRetryDelay = 1500, deliveryRemoteRetryDelay = 1500;
+let deliveryRemoteForce = false, deliveryRemoteSeq = 0;
+function deliveryEditorActive() {
+  return Boolean(document.activeElement?.matches('#deliveryRows input, #deliveryRows select, #deliveryRows textarea, .suggestion-number-input'));
+}
+function deliveryEventsConnected() {
+  return deliveryEventSocket?.readyState === WebSocket.OPEN && navigator.onLine;
+}
+function stopDeliveryEvents() {
+  clearTimeout(deliveryEventRetryTimer);
+  clearTimeout(deliveryRemoteTimer);
+  deliveryEventRetryTimer = deliveryRemoteTimer = undefined;
+  deliveryEventConnecting = undefined;
+  const ws = deliveryEventSocket;
+  deliveryEventSocket = undefined;
+  if (ws) { try { ws.close(); } catch {} }
+  deliveryEventRetryDelay = deliveryRemoteRetryDelay = 1500;
+  deliveryRemoteForce = false;
+  deliveryRemoteSeq = 0;
+}
+function reconnectDeliveryEvents(session) {
+  if (!session || syncSession !== session || !navigator.onLine || deliveryEventRetryTimer) return;
+  const delay = deliveryEventRetryDelay;
+  deliveryEventRetryDelay = Math.min(delay * 2, 300_000);
+  deliveryEventRetryTimer = setTimeout(() => {
+    deliveryEventRetryTimer = undefined;
+    void connectDeliveryEvents();
+  }, delay + Math.floor(Math.random() * 500));
+}
+async function connectDeliveryEvents() {
+  if (!syncSession || !navigator.onLine || deliveryEventSocket || deliveryEventConnecting) return;
+  const session = syncSession;
+  if (Date.now() >= session.expiresAt) { await renewDeliverySync(session); return; }
+  deliveryEventConnecting = session;
+  try {
+    const data = await syncFetch('/api/notify-ticket',session.value,{method:'POST'});
+    if (syncSession !== session || deliveryEventConnecting !== session || !navigator.onLine) return;
+    if (!/^[a-f0-9]{64}$/i.test(data.ticket || '')) throw new Error('Ticket de conexão inválido.');
+    const ws = new WebSocket(syncApi.replace(/^https:/,'wss:')+'/events',['delivery-sync-v1','ticket.'+data.ticket]);
+    deliveryEventSocket = ws;
+    ws.onopen = () => {
+      if (deliveryEventSocket !== ws || syncSession !== session) return;
+      deliveryEventRetryDelay = 1500;
+      syncStatus.textContent = 'Canal de sincronização conectado. Recebendo atualizações.';
+      updateSyncHeaderButton();
+      requestRemoteDeliveryUpdate(0,true);
+    };
+    ws.onmessage = event => {
+      if (deliveryEventSocket !== ws || syncSession !== session) return;
+      try {
+        const {seq} = JSON.parse(event.data);
+        if (Number.isSafeInteger(seq) && seq > 0) requestRemoteDeliveryUpdate(seq);
+      } catch {}
+    };
+    ws.onerror = () => { try { ws.close(); } catch {} };
+    ws.onclose = () => {
+      if (deliveryEventSocket !== ws) return;
+      deliveryEventSocket = undefined;
+      if (syncSession === session) {
+        syncStatus.textContent = 'Canal de sincronização desconectado. Reconectando quando possível.';
+        updateSyncHeaderButton();
+        reconnectDeliveryEvents(session);
+      }
+    };
+  } catch (error) {
+    if (syncSession === session && deliveryEventConnecting === session) {
+      if (error.status === 401 || error.status === 403) pauseDeliverySync(session);
+      else { syncStatus.textContent = 'Canal de sincronização indisponível. Reconectando.'; reconnectDeliveryEvents(session); }
+    }
+  } finally {
+    if (deliveryEventConnecting === session) deliveryEventConnecting = undefined;
+  }
+}
+function armRemoteDeliveryUpdate(delay = 150) {
+  if (deliveryRemoteTimer || !syncSession || !navigator.onLine ||
+      (!deliveryRemoteForce && deliveryRemoteSeq <= syncCursor)) return;
+  deliveryRemoteTimer = setTimeout(() => {
+    deliveryRemoteTimer = undefined;
+    void receiveRemoteDeliveryUpdate();
+  },delay);
+}
+function requestRemoteDeliveryUpdate(seq,force = false) {
+  if (!syncSession) return;
+  deliveryRemoteSeq = Math.max(deliveryRemoteSeq,seq);
+  deliveryRemoteForce ||= force;
+  armRemoteDeliveryUpdate();
+}
+async function receiveRemoteDeliveryUpdate() {
+  if (!syncSession || !navigator.onLine || (!deliveryRemoteForce && deliveryRemoteSeq <= syncCursor)) return;
+  // Espera apenas localmente; evita disputar edição ou envio agrupado.
+  if (syncRunning || deliveryCloudRunning || deliveryCloudPending || deliveryEditorActive()) {
+    armRemoteDeliveryUpdate(750);
+    return;
+  }
+  const session = syncSession, {key,value:token} = session;
+  if (Date.now() >= session.expiresAt) { await renewDeliverySync(session); return; }
+  syncRunning = true;
+  deliveryRemoteForce = false;
+  let nextDelay = 150;
+  try {
+    const checkpoint = JSON.parse(localStorage.getItem(key) || '{}');
+    const batches = await readDeliveryChanges(token,session);
+    if (syncSession !== session) return;
+    if (deliveryEditorActive() || deliveryCloudPending || deliveryCloudRunning) {
+      deliveryRemoteForce = true;
+      nextDelay = 750;
+      return;
+    }
+    const latest = syncSnapshot(), pending = checkpoint.pending;
+    // Mescla dados recebidos sem reenviar alterações ou desconsiderar rascunhos locais.
+    const baseline = applyDeliveryRecords(mergeDeliveryChanges(batches),latest);
+    const unsent = deliveryChanges(pending?.snapshot || checkpoint.baseline,latest);
+    const keepPending = pending && !syncFiles.has(pending.id);
+    const optimistic = keepPending ? [...batches,{changes:pending.changes}] : batches;
+    const merged = applyDeliveryRecords(mergeDeliveryChanges([...optimistic,{changes:unsent}]),latest);
+    const rebasedPending = keepPending ? {...pending,snapshot:applyDeliveryRecords(mergeDeliveryChanges(optimistic),latest)} : undefined;
+    publishSyncedProfiles(merged,latest);
+    localStorage.setItem(key,JSON.stringify({baseline,...(rebasedPending?{pending:rebasedPending}:{})}));
+    deliveryRemoteRetryDelay = 1500;
+    syncStatus.textContent = 'Entregas sincronizadas às '+new Date().toLocaleTimeString('pt-BR')+'.';
+  } catch (error) {
+    if (syncSession !== session) return;
+    if (error.status === 401 || error.status === 403) pauseDeliverySync(session);
+    else {
+      deliveryRemoteForce = true;
+      syncStatus.textContent = 'Falha ao receber atualizações. Tentando novamente.';
+      nextDelay = deliveryRemoteRetryDelay;
+      deliveryRemoteRetryDelay = Math.min(nextDelay * 2,300_000);
+    }
+  } finally {
+    syncRunning = false;
+    armRemoteDeliveryUpdate(nextDelay);
+  }
+}
+
 const sameValue = (a,b) => JSON.stringify(a) === JSON.stringify(b);
 const deliveryKey = (user,id) => user+':'+id;
 
@@ -181,7 +319,9 @@ async function renewDeliverySync(session) {
   try {
     const token = await requestDriveToken(session.clientId,'sync');
     if (syncSession !== session) return;
+    stopDeliveryEvents();
     syncSession = {...token,key:session.key};
+    void connectDeliveryEvents();
     syncButton.textContent = 'Desativar sincronização de entregas';
     await syncDeliveries();
   } catch {
@@ -240,6 +380,7 @@ async function syncDeliveries() {
     else syncStatus.textContent = 'Falha na sincronização: '+(error.message || 'tentará na próxima ação ou reconexão.');
   } finally {
     syncRunning = false;
+    armRemoteDeliveryUpdate();
   }
 }
 
@@ -247,6 +388,7 @@ function pauseDeliverySync(session) { syncResumeAttempted = true;
   forgetDriveToken(session);
   if (syncSession !== session) return;
   syncSession = undefined;
+  stopDeliveryEvents();
   syncButton.textContent = 'Reconectar sincronização de entregas';
   syncStatus.textContent = 'Sincronização pausada. Acesse novamente para continuar.';
 }
@@ -254,17 +396,20 @@ function pauseDeliverySync(session) { syncResumeAttempted = true;
 function stopDeliverySync(message) {
   localStorage.setItem(syncPreferenceKey,JSON.stringify({enabled:false}));
   syncSession = undefined;
+  stopDeliveryEvents();
   syncButton.textContent = 'Ativar sincronização de entregas';
   syncStatus.textContent = message;
 }
 
 async function startDeliverySync(token) {
+  stopDeliveryEvents();
   syncFiles.clear();
   syncCursor = 0;
   syncSession = {...token,key:'entrega-sync:shared-app'};
   localStorage.setItem(syncPreferenceKey,JSON.stringify({enabled:true,clientId:token.clientId}));
   syncButton.textContent = 'Desativar sincronização de entregas';
   syncStatus.textContent = 'Sincronização ativa: agrupa ações após 30 segundos (máximo 2 minutos) e envia ao reconectar à internet.';
+  void connectDeliveryEvents();
   return Boolean(syncSession);
 }
 
@@ -320,6 +465,11 @@ function armDeliveryCloudTimer() {
 async function flushDeliveryCloudUpdates() {
   if (deliveryCloudRunning || !deliveryCloudPending || !navigator.onLine) return;
   if (deliveryCloudPending.due > Date.now()) { armDeliveryCloudTimer(); return; }
+  if (syncRunning) {
+    clearDeliveryCloudTimer();
+    deliveryCloudTimer = setTimeout(() => { deliveryCloudTimer = undefined; void flushDeliveryCloudUpdates(); },300);
+    return;
+  }
   clearDeliveryCloudTimer();
   const batch = deliveryCloudPending;
   const marker = JSON.stringify(batch);
@@ -338,6 +488,7 @@ async function flushDeliveryCloudUpdates() {
       localStorage.removeItem(deliveryCloudPendingKey);
     }
     armDeliveryCloudTimer();
+    armRemoteDeliveryUpdate();
   }
 }
 function requestDeliveryCloudUpdate() {
@@ -364,19 +515,18 @@ function resumePendingDeliveryCloudUpdate() {
     }
   } catch {}
 }
-resumeStoredDeliverySync();
 window.addEventListener('delivery-cloud-update',requestDeliveryCloudUpdate);
-window.addEventListener('online',reconnectDeliveryCloud);
-window.addEventListener('offline',clearDeliveryCloudTimer);
-resumePendingDeliveryCloudUpdate();
+window.addEventListener('online',() => { reconnectDeliveryCloud(); void connectDeliveryEvents(); });
+window.addEventListener('offline',() => { clearDeliveryCloudTimer(); stopDeliveryEvents(); updateSyncHeaderButton(); });
 const syncHeaderButton = document.getElementById('syncHeaderButton');
 function updateSyncHeaderButton() {
   if (!syncHeaderButton) return;
   const active = Boolean(syncSession);
-  syncHeaderButton.classList.toggle('cloud-action-on',active);
-  syncHeaderButton.classList.toggle('cloud-action-off',!active);
+  const connected = active && deliveryEventsConnected();
+  syncHeaderButton.classList.toggle('cloud-action-on',connected);
+  syncHeaderButton.classList.toggle('cloud-action-off',!connected);
   syncHeaderButton.setAttribute('aria-pressed',String(active));
-  syncHeaderButton.title = active ? 'Sincronização entre navegadores ativa. Clique para desativar.' : 'Sincronização desativada. Clique para ativar.';
+  syncHeaderButton.title = connected ? 'Sincronização entre navegadores conectada. Clique para desativar.' : active ? 'Sincronização ativada; canal aguardando conexão. Clique para desativar.' : 'Sincronização desativada. Clique para ativar.';
 }
 syncHeaderButton?.addEventListener('click',() => {
   if (syncSession) {
@@ -391,6 +541,8 @@ syncHeaderButton?.addEventListener('click',() => {
   },syncStatus,'sync').finally(() => { syncHeaderButton.disabled = false; updateSyncHeaderButton(); });
 });
 setInterval(updateSyncHeaderButton,1000);
+resumeStoredDeliverySync();
+resumePendingDeliveryCloudUpdate();
 updateSyncHeaderButton();
 
 
