@@ -53,6 +53,7 @@ function refreshFromAnotherTab() {
 }
 
 function persist() {
+  const driversChanged = JSON.stringify(loadState(state.cityUser).drivers) !== JSON.stringify(state.drivers);
   pruneOld();
   let deliveries = state.deliveries;
   if (!$('#appWorkspace').hidden && state === baselineState) {
@@ -71,6 +72,7 @@ function persist() {
   else profiles.push({user:state.cityUser,city:state.city});
   localStorage.setItem(`${STORE}:profiles`,JSON.stringify(profiles));
   updateStats();
+  if (driversChanged) window.dispatchEvent(new Event('delivery-cloud-update'));
 }
 
 function pruneOld(){const cutoff=Date.now()-90*864e5;state.deliveries=state.deliveries.filter(x=>new Date(x.createdAt).getTime()>=cutoff)}
@@ -580,5 +582,6 @@ $('#leaveWorkspace').onclick=async()=>{
 
 // Alternância de tema com preferência salva neste navegador.
 (()=>{const button=document.getElementById('themeToggle');if(!button)return;const root=document.documentElement;const key='entrega-theme';const render=dark=>{root.dataset.theme=dark?'dark':'light';button.setAttribute('aria-pressed',String(dark));button.setAttribute('aria-label',dark?'Ativar modo claro':'Ativar modo escuro');button.title=dark?'Ativar modo claro':'Ativar modo escuro';button.innerHTML='<span aria-hidden="true">'+(dark?'☀':'☾')+'</span>'};let dark=false;try{dark=localStorage.getItem(key)==='dark'}catch{}render(dark);button.addEventListener('click',()=>{dark=root.dataset.theme!=='dark';render(dark);try{localStorage.setItem(key,dark?'dark':'light')}catch{}})})();
+
 
 

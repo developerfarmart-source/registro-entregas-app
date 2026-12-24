@@ -2,6 +2,8 @@ const syncApi = 'https://registro-entregas-sync.registros-farmart.workers.dev';
 const syncPreferenceKey = 'entrega-cloudflare-sync';
 const syncButton = document.getElementById('driveSync');
 const syncStatus = document.getElementById('driveSyncStatus');
+const driverRegistryPrefix = '__driver_registry__';
+const driverRegistryMigrationKey = 'entrega-driver-registry-migrated-v1';
 const deliveryFields = ['createdAt','address','deliveryValue','payments','driverId','departure','arrival','note','city'];
 const syncFiles = new Map();
 let syncCursor = 0;
@@ -162,7 +164,29 @@ function syncSnapshot() {
   }));
 }
 
-function deliveryChanges(before, after) {
+function isDriverRegistryChange(change) {
+  return typeof change?.id === 'string' && change.id.startsWith(driverRegistryPrefix);
+}
+function driverRegistryChanges(before, after, seedAll = false) {
+  const previous = new Map((before || []).map(p => [p.cityUser, p]));
+  const changes = [];
+  for (const {cityUser:user,city,drivers} of after) {
+    const old = new Map((previous.get(user)?.drivers || []).map(d => [d.id,d]));
+    for (const driver of drivers) {
+      if (seedAll || !sameValue(old.get(driver.id),driver)) {
+        changes.push({user,city,id:driverRegistryPrefix+driver.id,
+          seed:seedAll || !before,fields:{driverId:driver.id},driver});
+      }
+      old.delete(driver.id);
+    }
+    // Ausência em um perfil novo/incompleto não é exclusão.
+    if (!seedAll && previous.has(user)) {
+      for (const id of old.keys()) changes.push({user,city,id:driverRegistryPrefix+id,remove:true});
+    }
+  }
+  return changes;
+}
+function deliveryChanges(before, after, seedDrivers = false) {
   const previous = new Map((before || []).flatMap(profile => profile.deliveries.map(
     delivery => [deliveryKey(profile.cityUser,delivery.id),delivery]
   )));
@@ -187,17 +211,30 @@ function deliveryChanges(before, after) {
       changes.push({user:key.slice(0,key.indexOf(':')),id:delivery.id,remove:true});
     }
   }
-  return changes;
+  return [...changes,...driverRegistryChanges(before,after,seedDrivers)];
 }
 
 function mergeDeliveryChanges(batches) {
   const records = new Map();
   const deleted = new Set();
+  const registry = new Map();
+  records.driverRegistry = registry;
   for (const {changes} of batches) {
     for (const change of changes) {
       const {user,id,city,fields,driver} = change;
       if (typeof user !== 'string' || !/^[a-z0-9_-]+$/.test(user) || typeof id !== 'string') continue;
       const key = deliveryKey(user,id);
+      if (isDriverRegistryChange(change)) {
+        const driverId = id.slice(driverRegistryPrefix.length);
+        if (!driverId) continue;
+        const prior = registry.get(key);
+        if (change.remove) registry.set(key,{user,city,driverId,remove:true});
+        else if (!prior?.remove && !(change.seed && prior) &&
+                 driver?.id === driverId && typeof driver.name === 'string') {
+          registry.set(key,{user,city,driverId,driver});
+        }
+        continue;
+      }
       if (change.remove) {
         deleted.add(key);
         records.delete(key);
@@ -294,6 +331,20 @@ function applyDeliveryRecords(records, current) {
     profile.deliveries.push(delivery);
     for (const driver of drivers) if (driver && !profile.drivers.some(other => other.id === driver.id)) profile.drivers.push(driver);
   }
+  // O cadastro explícito tem precedência sobre metadados de entregas antigas.
+  for (const entry of records.driverRegistry?.values() || []) {
+    const {user,city,driverId,driver,remove} = entry;
+    if (!profiles.has(user)) {
+      if (remove) continue;
+      profiles.set(user,{cityUser:user,city:city || user,drivers:[],deliveries:[]});
+    }
+    const profile = profiles.get(user);
+    const index = profile.drivers.findIndex(d => d.id === driverId);
+    if (remove) {
+      if (index >= 0) profile.drivers.splice(index,1);
+    } else if (index >= 0) profile.drivers[index] = driver;
+    else profile.drivers.push(driver);
+  }
   return [...profiles.values()].map(profile => ({
     ...profile,deliveries:profile.deliveries.sort((a,b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id))
   }));
@@ -344,7 +395,8 @@ async function syncDeliveries() {
     const checkpoint = JSON.parse(localStorage.getItem(key) || '{}');
     const snapshot = syncSnapshot();
     let pending = checkpoint.pending;
-    const changes = deliveryChanges(checkpoint.baseline,snapshot);
+    const seedDrivers = localStorage.getItem(driverRegistryMigrationKey) !== 'true';
+    const changes = deliveryChanges(checkpoint.baseline,snapshot,seedDrivers);
     if (!pending && changes.length) {
       pending = {id:crypto.randomUUID(),changes,snapshot};
       localStorage.setItem(key,JSON.stringify({...checkpoint,pending}));
@@ -352,7 +404,7 @@ async function syncDeliveries() {
     if (pending) {
       await uploadDeliveryChanges(token,pending);
       // Se havia um lote pendente, envie também as alterações já salvas antes deste evento.
-      const additional = deliveryChanges(pending.snapshot,snapshot);
+      const additional = deliveryChanges(pending.snapshot,snapshot,seedDrivers && !pending.changes.some(isDriverRegistryChange));
       if (additional.length) {
         pending = {id:crypto.randomUUID(),changes:additional,snapshot};
         localStorage.setItem(key,JSON.stringify({...checkpoint,pending}));
@@ -374,6 +426,7 @@ async function syncDeliveries() {
     }
     publishSyncedProfiles(merged,latest);
     localStorage.setItem(key,JSON.stringify({baseline}));
+    localStorage.setItem(driverRegistryMigrationKey,'true');
     syncStatus.textContent = 'Entregas sincronizadas às '+new Date().toLocaleTimeString('pt-BR')+'.';
   } catch (error) {
     if (error.status === 401 || error.status === 403) pauseDeliverySync(session);
@@ -408,7 +461,14 @@ async function startDeliverySync(token) {
   syncSession = {...token,key:'entrega-sync:shared-app'};
   localStorage.setItem(syncPreferenceKey,JSON.stringify({enabled:true,clientId:token.clientId}));
   syncButton.textContent = 'Desativar sincronização de entregas';
-  syncStatus.textContent = 'Sincronização ativa: agrupa ações após 30 segundos (máximo 2 minutos) e envia ao reconectar à internet.';
+  syncStatus.textContent = 'Sincronização ativa: agrupa alterações de entregas e entregadores após 30 segundos (máximo 2 minutos) e envia ao reconectar à internet.';
+  // Envia cadastros existentes uma única vez, sem depender de uma entrega.
+  try {
+    const checkpoint = JSON.parse(localStorage.getItem(syncSession.key) || '{}');
+    if (localStorage.getItem(driverRegistryMigrationKey) !== 'true' ||
+        driverRegistryChanges(checkpoint.baseline,syncSnapshot()).length ||
+        checkpoint.pending?.changes?.some(isDriverRegistryChange)) requestDeliveryCloudUpdate();
+  } catch { requestDeliveryCloudUpdate(); }
   void connectDeliveryEvents();
   return Boolean(syncSession);
 }
@@ -420,7 +480,7 @@ function resumeStoredDeliverySync() {
     preference = JSON.parse(localStorage.getItem(syncPreferenceKey) || 'null');
     activeSession = JSON.parse(localStorage.getItem(ACTIVE_SESSION_KEY) || 'null');
   } catch { return; }
-  if (!preference?.enabled || !preference.clientId || activeSession?.type !== 'city') return;
+  if (!preference?.enabled || !preference.clientId || !['city','admin'].includes(activeSession?.type)) return;
   syncResumeAttempted = true;
   const token = storedDriveSession(preference.clientId);
   if (!token) {
@@ -544,6 +604,7 @@ setInterval(updateSyncHeaderButton,1000);
 resumeStoredDeliverySync();
 resumePendingDeliveryCloudUpdate();
 updateSyncHeaderButton();
+
 
 
 

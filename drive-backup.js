@@ -289,7 +289,7 @@ function startAutomaticBackup(token, restored = false) {
   localStorage.setItem(driveAutoPreferenceKey,'true');
   if (restored) lastBackupProfiles = JSON.stringify(buildDriveBackup().profiles);
   driveAuto.textContent = 'Desativar backup automático';
-  driveStatus.textContent = 'Backup ativo ao registrar saída, chegada, excluir entrega ou reconectar à internet.';
+  driveStatus.textContent = 'Backup ativo ao registrar saída, chegada, excluir entrega, alterar entregadores ou reconectar à internet.';
 }
 
 function pauseAutomaticBackup(token) {
@@ -475,4 +475,5 @@ function resumeStoredAutomaticBackup() {
   updateBackupHeaderButton();
 }
 resumeStoredAutomaticBackup();
+
 
