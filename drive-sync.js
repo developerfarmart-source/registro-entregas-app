@@ -161,7 +161,7 @@ const deliveryKey = (user,id) => user+':'+id;
 
 function syncSnapshot() {
   return buildDriveBackup().profiles.map(({cityUser,city,drivers,deliveries,distanceConfig}) => ({
-    cityUser,city,drivers,deliveries,distanceConfig:normalizedDistanceConfig(distanceConfig)
+    cityUser,city,drivers,deliveries:deliveries.map(delivery=>({...delivery,addressPoint:deliveryMapPoint(delivery)||null})),distanceConfig:normalizedDistanceConfig(distanceConfig)
   }));
 }
 
@@ -199,7 +199,7 @@ function deliveryChanges(before, after, seedDrivers = false) {
       const former = previous.get(key);
       previous.delete(key);
       const fields = Object.fromEntries(deliveryFields.filter(field =>
-        !former || !sameValue(former[field],delivery[field])
+        !former || !sameValue(former[field]??null,delivery[field]??null)
       ).map(field => [field, delivery[field] ?? null]));
       if (Object.keys(fields).length) {
         changes.push({user,city,id:delivery.id,seed:!before,fields,
