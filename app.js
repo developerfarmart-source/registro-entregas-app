@@ -225,28 +225,47 @@ function formatKm(value){
 function distancePercent(count,total){
   return (total?count/total*100:0).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';
 }
-// Recuperação conservadora das entregas registradas desde a versão que introduziu coordenadas.
-const locationCaptureReleasedAt=Date.parse('2026-12-25T14:53:00Z');
-const recoveryAttempted=new Set();
-let distanceRecoveryRunning=false,distanceRecoveryMessage='';
-function completedInStatsRange(){
-  const range=driverStatsRange();
+// Recuperação em lotes no intervalo selecionado das estatísticas (inclusive entregas antigas).
+const recoveryBatchSize=15,recoveryRequestDelay=3000,recoveryBatchDelay=30000,recoveryMissTTL=7*86400000;
+const recoveryAttempted=new Map();
+let distanceRecoveryRunning=false,distanceRecoveryStop=false,distanceRecoveryMessage='',distanceRecoveryUser='';
+function completedInStatsRange(range=driverStatsRange()){
   return range?state.deliveries.filter(d=>d.driverId&&d.departure&&d.arrival&&new Date(d.arrival)>=range.start&&new Date(d.arrival)<range.end):[];
 }
 function recoveryAddressCandidate(delivery,city=state.city){
-  if(deliveryMapPoint(delivery)||!(Date.parse(delivery.createdAt)>=locationCaptureReleasedAt))return false;
+  if(deliveryMapPoint(delivery))return false;
   const address=String(delivery.address||'').trim(),parts=address.split(',').map(x=>x.trim()).filter(Boolean);
   const last=locationAddressKey(parts.at(-1)||''),cityKey=locationAddressKey(city);
-  // O formato emitido pelas sugestões termina na cidade e UF. Não consulte apelidos ou endereços incompletos.
   return parts.length>=2&&cityKey&&((last===cityKey)||last.startsWith(cityKey+' - '));
 }
+function recoveryMisses(user){
+  if(recoveryAttempted.has(user))return recoveryAttempted.get(user);
+  let misses=new Map();
+  try{misses=new Map(JSON.parse(localStorage.getItem('entrega-recovery-misses-v2:'+user)||'[]').filter(([,at])=>Date.now()-at<recoveryMissTTL))}catch{}
+  recoveryAttempted.set(user,misses);
+  return misses;
+}
+function saveRecoveryMisses(user){
+  try{localStorage.setItem('entrega-recovery-misses-v2:'+user,JSON.stringify([...recoveryMisses(user)]))}catch{}
+}
+function verifiedRecoveryIndex(deliveries){
+  const index=new Map();
+  for(const d of deliveries){
+    const point=deliveryMapPoint(d);
+    if(!point)continue;
+    const key=locationAddressKey(point.address);
+    if(!index.has(key))index.set(key,point);
+    else if(index.get(key)&&distanceKm(index.get(key),point)>.1)index.set(key,null);
+  }
+  return index;
+}
 function recoverableAddressGroups(deliveries){
-  const groups=new Map();
+  const groups=new Map(),misses=recoveryMisses(state.cityUser),verified=verifiedRecoveryIndex(state.deliveries);
   for(const d of deliveries){
     if(!recoveryAddressCandidate(d))continue;
     const key=locationAddressKey(d.address);
-    if(recoveryAttempted.has(state.cityUser+'|'+key))continue;
-    if(!groups.has(key))groups.set(key,{address:d.address,ids:[]});
+    if(misses.has(key)&&Date.now()-misses.get(key)<recoveryMissTTL&&!verified.get(key))continue;
+    if(!groups.has(key))groups.set(key,{address:d.address,ids:[],cached:verified.get(key)||null,ambiguous:verified.has(key)&&!verified.get(key)});
     groups.get(key).ids.push(d.id);
   }
   return groups;
@@ -254,10 +273,10 @@ function recoverableAddressGroups(deliveries){
 function exactRecoveryPoint(features,address,location){
   const key=locationAddressKey(address),matches=[];
   for(const feature of features||[]){
-    if(!isSelectedCityFeature(feature,location))continue;
+    if(!isSelectedCityFeature(feature,location)||!(feature.properties?.street||feature.properties?.type==='street'||feature.properties?.osm_key==='highway'))continue;
     const item=photonAddress(feature);
     if(!validMapPoint(item.point))continue;
-    const labels=[item.full];
+    const labels=item.number&&!item.business?[]:[item.full];
     // O botão Adicionar número podia gerar uma variação do rótulo. Só recupere
     // essa variante quando o próprio mapa também reconhecer aquele número.
     if(item.number){
@@ -276,65 +295,128 @@ function updateDistanceRecovery(deliveries,origin){
   const button=$('#recoverDistanceLocations'),status=$('#distanceRecoveryStatus');
   if(!button||!status)return;
   const groups=recoverableAddressGroups(deliveries);
-  button.hidden=!origin||(!groups.size&&!distanceRecoveryRunning);
-  button.disabled=distanceRecoveryRunning;
-  button.textContent=distanceRecoveryRunning?'Validando endereços…':'Recuperar localizações ('+groups.size+')';
-  status.textContent=distanceRecoveryMessage;
-  status.hidden=!distanceRecoveryMessage;
+  const active=distanceRecoveryRunning&&distanceRecoveryUser===state.cityUser;
+  const message=distanceRecoveryUser===state.cityUser?distanceRecoveryMessage:'';
+  button.hidden=!origin||(!groups.size&&!active);
+  button.disabled=distanceRecoveryRunning&&(!active||distanceRecoveryStop);
+  button.textContent=active?(distanceRecoveryStop?'Pausando…':'Pausar recuperação'):'Recuperar localizações ('+groups.size+')';
+  status.textContent=message;
+  status.hidden=!message;
 }
-async function recoverDistanceLocations(){
-  if(distanceRecoveryRunning)return;
-  const deliveries=completedInStatsRange(),groups=recoverableAddressGroups(deliveries),origin=normalizedDistanceConfig(state.distanceConfig)?.origin;
-  if(!groups.size||!origin)return;
-  if(!navigator.onLine){distanceRecoveryMessage='Conecte-se à internet para validar endereços.';renderDriverStatistics();return}
-  const entries=[...groups.entries()].slice(0,15),user=state.cityUser,location=addressSearchLocation();
-  if(!await appConfirm('Consultar até '+entries.length+' endereços recentes no mapa? Somente correspondências exatas e sem ambiguidades serão incluídas. Os demais registros não serão alterados.','Recuperar localizações'))return;
-  if(state.cityUser!==user)return;
-  distanceRecoveryRunning=true;distanceRecoveryMessage='Iniciando validação…';renderDriverStatistics();
-  const results=new Map();
-  let done=0,errors=0,unmatched=0;
-  try{
-    for(const [key,group] of entries){
-      if(state.cityUser!==user)break;
+function recoveryQuery(address,location){
+  const parts=address.split(',').map(x=>x.trim()).filter(Boolean);
+  const context=parts.slice(0,-1);
+  // Manter a rua/nome e, quando houver, o número. Nunca enviar dados de pagamento ou entregador.
+  const numberIndex=context.findIndex((part,i)=>i>0&&/^\d+[a-z]?$/i.test(part));
+  return (numberIndex>0?context.slice(0,numberIndex+1).join(', '):context[0])+', '+location;
+}
+function applyRecoveredPoints(results,user){
+  if(state.cityUser!==user)return 0;
+  let count=0;
+  const pointsById=new Map();
+  for(const [key,{point,ids}] of results){
+    for(const id of ids)pointsById.set(id,{key,point});
+  }
+  for(const delivery of state.deliveries){
+    const found=pointsById.get(delivery.id);
+    if(!found||deliveryMapPoint(delivery)||locationAddressKey(delivery.address)!==found.key||!delivery.departure||!delivery.arrival)continue;
+    delivery.addressPoint={lat:found.point.lat,lon:found.point.lon,source:'photon',address:delivery.address,recovered:true};
+    count++;
+  }
+  if(count){
+    persist();
+    window.dispatchEvent(new Event('delivery-cloud-update'));
+    // Não redesenhar a tabela no meio da digitação de uma nova entrega.
+    for(const row of $$('#deliveryRows [data-id]')){
+      const d=getDelivery(row);
+      if(d&&pointsById.has(d.id))refreshAddressPointBadge(row,d);
+    }
+  }
+  return count;
+}
+const recoveryDelay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function runDistanceRecovery(groups,range,user,location,origin){
+  const entries=[...groups.entries()].sort((a,b)=>Number(!!b[1].cached)-Number(!!a[1].cached)||b[1].ids.length-a[1].ids.length);
+  let done=0,recovered=0,unmatched=0,batches=0,reason='';
+  const prefix=()=>done+' de '+entries.length+' endereços · '+recovered+' entrega(s) recuperada(s) · '+unmatched+' sem correspondência segura';
+  const paint=()=>{if(state.cityUser===user&&$('#driverStatsDialog').open)updateDistanceRecovery(completedInStatsRange(),origin)};
+  const interrupted=()=>distanceRecoveryStop||state.cityUser!==user||!navigator.onLine;
+  for(let start=0;start<entries.length&&!interrupted();start+=recoveryBatchSize){
+    const batch=entries.slice(start,start+recoveryBatchSize),results=new Map();
+    batches++;
+    for(const [key,group] of batch){
+      if(interrupted())break;
+      let point=group.cached;
       try{
-        // Reutiliza um ponto selecionado de outra entrega com o mesmo endereço.
-        const cached=state.deliveries.map(deliveryMapPoint).find(point=>point&&locationAddressKey(point.address)===key);
-        let point=cached;
-        if(!point){
-          const parts=group.address.split(',').map(x=>x.trim()).filter(Boolean);
-          const query=parts[0]+(parts[1]&&/^\d+[a-z]?$/i.test(parts[1])?' '+parts[1]:'');
-          const params=new URLSearchParams({q:query+', '+location,limit:'10'}),controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);
+        if(!point&&!group.ambiguous){
+          const params=new URLSearchParams({q:recoveryQuery(group.address,location),limit:'10'}),controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
           try{
             const response=await fetch('https://photon.komoot.io/api/?'+params,{signal:controller.signal});
-            if(!response.ok)throw Error('Busca indisponível');
+            if(!response.ok){reason=response.status===429||response.status===403?'Limite do serviço de mapas. Aguarde antes de retomar.':'Serviço de mapas indisponível. Retome mais tarde.';break}
             const data=await response.json();
+            if(!Array.isArray(data.features))throw Error('Resposta inválida');
+            if(state.cityUser!==user)break;
             point=exactRecoveryPoint(data.features,group.address,location);
           }finally{clearTimeout(timeout)}
-          // Evita rajadas no provedor público de sugestões.
-          await new Promise(resolve=>setTimeout(resolve,850));
+          if(!interrupted())await recoveryDelay(recoveryRequestDelay);
         }
+        if(state.cityUser!==user)break;
         if(point)results.set(key,{point,ids:group.ids});
-        else{unmatched++;recoveryAttempted.add(user+'|'+key)}
-      }catch{errors++}
-      done++;
-      distanceRecoveryMessage='Validando '+done+' de '+entries.length+' endereços…';
-      if(state.cityUser===user&&$('#driverStatsDialog').open)updateDistanceRecovery(completedInStatsRange(),origin);
-    }
-    let recovered=0;
-    if(state.cityUser===user){
-      for(const [key,{point,ids}] of results){
-        for(const delivery of state.deliveries){
-          if(!ids.includes(delivery.id)||deliveryMapPoint(delivery)||locationAddressKey(delivery.address)!==key)continue;
-          delivery.addressPoint={lat:point.lat,lon:point.lon,source:'photon',address:delivery.address,recovered:true};
-          recovered++;
-        }
+        else{unmatched++;recoveryMisses(user).set(key,Date.now())}
+        done++;
+        distanceRecoveryMessage='Lote '+batches+' · '+prefix();
+        paint();
+      }catch{
+        reason='Consulta interrompida. Retome quando a conexão estiver estável.';
+        break;
       }
-      if(recovered){persist();window.dispatchEvent(new Event('delivery-cloud-update'));render();}
-      distanceRecoveryMessage=recovered+' entrega(s) localizada(s). '+unmatched+' endereço(s) sem correspondência exata.'+(errors?' '+errors+' consulta(s) falharam; tente novamente.':'');
     }
+    if(state.cityUser===user){
+      recovered+=applyRecoveredPoints(results,user);
+      saveRecoveryMisses(user);
+      distanceRecoveryMessage='Lote '+batches+' salvo · '+prefix();
+      if($('#driverStatsDialog').open)renderDriverStatistics();
+    }
+    if(reason||interrupted()||done===entries.length)break;
+    // Intervalo entre lotes; a pausa solicitada é verificada a cada segundo.
+    for(let left=recoveryBatchDelay/1000;left>0&&!interrupted();left--){
+      distanceRecoveryMessage=prefix()+' · Próximo lote em '+left+'s.';
+      paint();
+      await recoveryDelay(1000);
+    }
+  }
+  if(state.cityUser===user){
+    const stopped=done<entries.length;
+    distanceRecoveryMessage=(stopped?'Recuperação pausada. ':'Recuperação concluída. ')+prefix()+'.'+(reason?' '+reason:(!navigator.onLine?' Sem conexão com a internet.':''));
+    if(stopped&&!reason)distanceRecoveryMessage+=' Use o botão para continuar.';
+  }
+}
+async function recoverDistanceLocations(){
+  if(distanceRecoveryRunning){
+    if(distanceRecoveryUser===state.cityUser){distanceRecoveryStop=true;distanceRecoveryMessage='Pausando; os resultados do lote atual serão salvos.';updateDistanceRecovery(completedInStatsRange(),normalizedDistanceConfig(state.distanceConfig)?.origin)}
+    return;
+  }
+  const range=driverStatsRange(),deliveries=completedInStatsRange(range),groups=recoverableAddressGroups(deliveries),origin=normalizedDistanceConfig(state.distanceConfig)?.origin;
+  if(!groups.size||!origin||!range)return;
+  distanceRecoveryUser=state.cityUser;
+  if(!navigator.onLine){distanceRecoveryMessage='Conecte-se à internet para validar endereços.';renderDriverStatistics();return}
+  const user=state.cityUser,location=addressSearchLocation(),label=driverStatsRangeLabel(range);
+  const total=[...groups.values()].reduce((n,g)=>n+g.ids.length,0);
+  if(!await appConfirm('Validar '+groups.size+' endereços distintos de '+label+' ('+total+' entregas), em lotes de '+recoveryBatchSize+'? As consultas são sequenciais, com 30 segundos entre lotes. Apenas correspondências exatas serão salvas. Utilize somente um computador por vez. Você pode pausar e retomar sem perder o progresso.','Recuperar localizações'))return;
+  if(state.cityUser!==user)return;
+  distanceRecoveryRunning=true;distanceRecoveryStop=false;distanceRecoveryMessage='Iniciando recuperação em lotes…';renderDriverStatistics();
+  try{
+    if(navigator.locks?.request){
+      await navigator.locks.request('entrega-distance-recovery',{ifAvailable:true},async lock=>{
+        if(!lock){distanceRecoveryMessage='Já existe uma recuperação em andamento neste navegador.';return}
+        await runDistanceRecovery(groups,range,user,location,origin);
+      });
+    }else await runDistanceRecovery(groups,range,user,location,origin);
+  }catch{
+    distanceRecoveryMessage='Recuperação interrompida. Os lotes já salvos foram preservados. Tente novamente.';
   }finally{
-    distanceRecoveryRunning=false;
-    if(state.cityUser===user){renderDriverStatistics()}else distanceRecoveryMessage='';
+    distanceRecoveryRunning=false;distanceRecoveryStop=false;
+    if(state.cityUser===user&&$('#driverStatsDialog').open)renderDriverStatistics();
   }
 }
 
