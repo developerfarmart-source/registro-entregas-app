@@ -935,3 +935,16 @@ html[data-theme="dark"] .statistics-dialog .driver-stat-main .driver-stat-name-t
 /* Endereço preenchido sem localização validada: círculo amarelo, sem afetar a edição. */
 .address-wrap .address-location-status[data-status="unverified"]{background:#f2c23d;color:#4b3500}
 html[data-theme="dark"] .address-wrap .address-location-status[data-status="unverified"]{background:#ffd15a;color:#392900}
+
+/* Janela de orientação ancorada no indicador, acima da tabela. */
+.address-wrap .address-location-status:not([hidden]){pointer-events:auto;cursor:help}
+.address-status-tooltip{max-width:min(250px,calc(100vw - 16px));padding:9px 12px;font-family:inherit}
+.address-status-tooltip strong,.address-status-tooltip small{display:block}
+.address-status-tooltip strong{font-size:12px;line-height:1.35;font-weight:800;margin-bottom:4px}
+.address-status-tooltip small{font-size:11px;line-height:1.45;color:#596861}
+.address-status-tooltip[data-status="valid"] strong{color:#168546}
+.address-status-tooltip[data-status="unverified"] strong{color:#946300}
+html[data-theme="dark"] .address-status-tooltip{background:#24323b;border-color:#42535d;color:#eef3f6;box-shadow:0 12px 28px #0007}
+html[data-theme="dark"] .address-status-tooltip small{color:#c1cdd3}
+html[data-theme="dark"] .address-status-tooltip[data-status="valid"] strong{color:#a6dfb6}
+html[data-theme="dark"] .address-status-tooltip[data-status="unverified"] strong{color:#ffd15a}
