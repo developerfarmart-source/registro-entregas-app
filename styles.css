@@ -925,3 +925,9 @@ html[data-theme="dark"] .route-driver-status p{color:var(--muted)}
 html[data-theme="dark"] .address-wrap .address-location-status{background:#a6dfb6;color:#1d3525}
 .distance-recovery-button{width:100%;justify-content:center;font-size:11px;margin-top:8px;padding:7px 8px;white-space:normal}
 .distance-recovery-button[hidden],#distanceRecoveryStatus[hidden]{display:none}
+
+/* Medalhas à direita do nome, sem criar uma coluna ou ampliar a linha. */
+.driver-stat-main .driver-stat-name{display:flex;align-items:center;gap:4px;min-width:0;flex:0 1 auto}
+.driver-stat-main .driver-stat-name-text{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:inherit;color:inherit}
+.driver-stat-main .driver-stat-medal{flex:0 0 auto;font-size:12px;line-height:1.15;cursor:help}
+html[data-theme="dark"] .statistics-dialog .driver-stat-main .driver-stat-name-text{color:inherit!important}
