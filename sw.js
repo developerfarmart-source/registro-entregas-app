@@ -1,8 +1,8 @@
 const CACHE_PREFIX = 'entrega-shell-';
-const CACHE = CACHE_PREFIX + 'v242';
+const CACHE = CACHE_PREFIX + 'v243';
 const FILES = [
-  './', './index.html', './styles.css?v=124', './app.js?v=109', './responsive-table.js?v=2',
-  './drive-backup.js?v=17', './drive-sync.js?v=17', './drive-controls.js?v=1', './manifest.webmanifest?v=29',
+  './', './index.html', './styles.css?v=125', './app.js?v=110', './responsive-table.js?v=2',
+  './drive-backup.js?v=17', './drive-sync.js?v=18', './drive-controls.js?v=1', './manifest.webmanifest?v=29',
   '/escala-5x2-atualizado/assets/farmart-logo.webp',
   './install-icon-transparent-192.png', './install-icon-transparent-512.png', './app-favicon.ico'
 ];

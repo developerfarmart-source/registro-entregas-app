@@ -4,7 +4,8 @@ const syncButton = document.getElementById('driveSync');
 const syncStatus = document.getElementById('driveSyncStatus');
 const driverRegistryPrefix = '__driver_registry__';
 const driverRegistryMigrationKey = 'entrega-driver-registry-migrated-v1';
-const deliveryFields = ['createdAt','address','deliveryValue','payments','driverId','departure','arrival','note','city'];
+const distanceConfigRecordId = '__city_distance_config__';
+const deliveryFields = ['createdAt','address','addressPoint','deliveryValue','payments','driverId','departure','arrival','note','city'];
 const syncFiles = new Map();
 let syncCursor = 0;
 
@@ -23,7 +24,7 @@ let deliveryEventSocket, deliveryEventConnecting, deliveryEventRetryTimer, deliv
 let deliveryEventRetryDelay = 1500, deliveryRemoteRetryDelay = 1500;
 let deliveryRemoteForce = false, deliveryRemoteSeq = 0;
 function deliveryEditorActive() {
-  return Boolean(document.activeElement?.matches('#deliveryRows input, #deliveryRows select, #deliveryRows textarea, .suggestion-number-input'));
+  return Boolean(document.activeElement?.matches('#deliveryRows input, #deliveryRows select, #deliveryRows textarea, .suggestion-number-input, #distanceConfig input'));
 }
 function deliveryEventsConnected() {
   return deliveryEventSocket?.readyState === WebSocket.OPEN && navigator.onLine;
@@ -159,8 +160,8 @@ const sameValue = (a,b) => JSON.stringify(a) === JSON.stringify(b);
 const deliveryKey = (user,id) => user+':'+id;
 
 function syncSnapshot() {
-  return buildDriveBackup().profiles.map(({cityUser,city,drivers,deliveries}) => ({
-    cityUser,city,drivers,deliveries
+  return buildDriveBackup().profiles.map(({cityUser,city,drivers,deliveries,distanceConfig}) => ({
+    cityUser,city,drivers,deliveries,distanceConfig:normalizedDistanceConfig(distanceConfig)
   }));
 }
 
@@ -211,7 +212,13 @@ function deliveryChanges(before, after, seedDrivers = false) {
       changes.push({user:key.slice(0,key.indexOf(':')),id:delivery.id,remove:true});
     }
   }
-  return [...changes,...driverRegistryChanges(before,after,seedDrivers)];
+  const priorProfiles=new Map((before||[]).map(profile=>[profile.cityUser,profile]));
+  const settingsChanges=after.flatMap(profile=>{
+    const config=normalizedDistanceConfig(profile.distanceConfig);
+    if(!config||sameValue(config,normalizedDistanceConfig(priorProfiles.get(profile.cityUser)?.distanceConfig)))return [];
+    return [{user:profile.cityUser,city:profile.city,id:distanceConfigRecordId,seed:!before,fields:{distanceConfig:config}}];
+  });
+  return [...changes,...driverRegistryChanges(before,after,seedDrivers),...settingsChanges];
 }
 
 function mergeDeliveryChanges(batches) {
@@ -219,11 +226,17 @@ function mergeDeliveryChanges(batches) {
   const deleted = new Set();
   const registry = new Map();
   records.driverRegistry = registry;
+  records.distanceConfigs = new Map();
   for (const {changes} of batches) {
     for (const change of changes) {
       const {user,id,city,fields,driver} = change;
       if (typeof user !== 'string' || !/^[a-z0-9_-]+$/.test(user) || typeof id !== 'string') continue;
       const key = deliveryKey(user,id);
+      if(id===distanceConfigRecordId){
+        const config=normalizedDistanceConfig(fields?.distanceConfig);
+        if(config&&!(change.seed&&records.distanceConfigs.has(user)))records.distanceConfigs.set(user,{city,config});
+        continue;
+      }
       if (isDriverRegistryChange(change)) {
         const driverId = id.slice(driverRegistryPrefix.length);
         if (!driverId) continue;
@@ -345,6 +358,10 @@ function applyDeliveryRecords(records, current) {
     } else if (index >= 0) profile.drivers[index] = driver;
     else profile.drivers.push(driver);
   }
+  for(const [user,{city,config}] of records.distanceConfigs||[]){
+    if(!profiles.has(user))profiles.set(user,{cityUser:user,city:city||user,drivers:[],deliveries:[]});
+    profiles.get(user).distanceConfig=config;
+  }
   return [...profiles.values()].map(profile => ({
     ...profile,deliveries:profile.deliveries.sort((a,b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id))
   }));
@@ -353,8 +370,8 @@ function applyDeliveryRecords(records, current) {
 function publishSyncedProfiles(profiles, current) {
   if (sameValue(profiles,current)) return;
   const index = new Map(profileList().map(profile => [profile.user,profile]));
-  for (const {cityUser,city,drivers,deliveries} of profiles) {
-    localStorage.setItem(STORE+':'+cityUser, JSON.stringify({...loadState(cityUser),city,drivers,deliveries}));
+  for (const {cityUser,city,drivers,deliveries,distanceConfig} of profiles) {
+    localStorage.setItem(STORE+':'+cityUser, JSON.stringify({...loadState(cityUser),city,drivers,deliveries,distanceConfig:normalizedDistanceConfig(distanceConfig)}));
     index.set(cityUser,{user:cityUser,city});
   }
   localStorage.setItem(STORE+':profiles',JSON.stringify([...index.values()]));
@@ -419,7 +436,7 @@ async function syncDeliveries() {
     const merged = unposted.length
       ? applyDeliveryRecords(mergeDeliveryChanges([...batches,{changes:unposted}]),latest)
       : baseline;
-    const activeEditor = document.activeElement?.matches('#deliveryRows input, #deliveryRows select, #deliveryRows textarea, .suggestion-number-input');
+    const activeEditor = document.activeElement?.matches('#deliveryRows input, #deliveryRows select, #deliveryRows textarea, .suggestion-number-input, #distanceConfig input');
     if (activeEditor) {
       syncStatus.textContent = 'Aguardando o fim da edição para atualizar a tela.';
       return;
@@ -604,6 +621,7 @@ setInterval(updateSyncHeaderButton,1000);
 resumeStoredDeliverySync();
 resumePendingDeliveryCloudUpdate();
 updateSyncHeaderButton();
+
 
 
 

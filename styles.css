@@ -880,3 +880,30 @@ html[data-theme="dark"] .route-driver-status>strong,html[data-theme="dark"] .rou
 html[data-theme="dark"] .route-driver-status li{border-top-color:var(--line)}
 html[data-theme="dark"] .route-driver-status li span{color:#eef3f6}
 html[data-theme="dark"] .route-driver-status p{color:var(--muted)}
+
+/* Distâncias das entregas, com a mesma paleta das estatísticas e configuração por cidade. */
+.distance-config{margin-top:22px;padding-top:18px;border-top:1px solid var(--line);min-width:0}
+.distance-config h3{font:800 15px Manrope,sans-serif;margin:0 0 8px;color:var(--ink)}
+.distance-config .form-grid{margin-top:12px}
+.distance-config .help-text{margin:8px 0;line-height:1.45}
+.distance-config-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.distance-origin-results{display:grid;gap:4px;margin:8px 0;max-height:200px;overflow:auto}
+.distance-origin-results[hidden]{display:none}
+.distance-origin-results button{border:1px solid var(--line);color:var(--ink);background:var(--white);padding:8px 10px;border-radius:7px;text-align:left;cursor:pointer;font-size:12px}
+.distance-origin-results button:hover,.distance-origin-results button:focus-visible{border-color:#22a06b}
+.distance-stats-section{min-width:0;padding:12px;border:1px solid var(--payment-stats-border);border-radius:10px;background:var(--payment-stats-bg)}
+.distance-stats-origin,.distance-stats-note{font-size:10px;line-height:1.4;color:var(--payment-stats-muted);margin:6px 0 10px;overflow-wrap:anywhere}
+.distance-stats-note{margin:8px 0 0}
+.distance-stats-bands{display:grid;gap:12px}
+.distance-stat-row{display:grid;gap:5px}
+.distance-stat-line{display:flex;justify-content:space-between;align-items:center;gap:6px;color:var(--payment-stats-ink);font-size:11px;font-variant-numeric:tabular-nums}
+.distance-stat-line span{display:grid;min-width:0;gap:1px}
+.distance-stat-line small{font-size:9px;color:var(--payment-stats-muted)}
+.distance-stat-line strong{white-space:nowrap;text-align:right}
+.distance-coverage{display:grid;gap:3px;border-top:1px solid var(--payment-stats-border);margin-top:12px;padding-top:10px;font-size:10px;color:var(--payment-stats-muted)}
+.distance-coverage strong{font-size:13px;color:var(--payment-stats-ink);font-variant-numeric:tabular-nums}
+.driver-stat-distance small{font-size:9px;color:inherit;white-space:nowrap}
+.statistics-dialog .statistics-overview .statistics-distance-overview{min-width:0}
+@media(min-width:1080px){.modal.statistics-dialog,.modal.statistics-dialog:has(.driver-stat-row:nth-child(7)){width:min(1250px,calc(100vw - 28px))}.statistics-dialog .statistics-columns{grid-template-columns:minmax(0,1.25fr) minmax(270px,1fr) minmax(245px,.87fr);gap:14px}.statistics-dialog .statistics-columns .driver-stat-list:has(.driver-stat-row:nth-child(7)){grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:720px) and (max-width:1079px){.distance-stats-section{grid-column:1/-1}.distance-stats-bands{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}
+@media(max-width:520px){.statistics-dialog .statistics-overview{display:grid;grid-template-columns:1fr 1fr;gap:8px}.statistics-dialog .statistics-overview p{grid-column:1/-1}}
