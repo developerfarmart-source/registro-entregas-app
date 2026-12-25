@@ -834,3 +834,42 @@ html[data-theme="dark"] .table-wrap .payment-line .change-info.change-error { co
 .table-wrap .payment-line .change-for { grid-area: 1 / 4; }
 .table-wrap .payment-line .remove-pay { grid-area: 1 / 3; }
 .table-wrap .payment-line:has(.change-for) .remove-pay { grid-area: 1 / 5; }
+
+
+/* Estatísticas financeiras: painel compacto, com o mesmo período das entregas. */
+.statistics-dialog{--payment-stats-track:#e7eeea;--payment-stats-bg:#fff;--payment-stats-muted:#667970;--payment-stats-ink:#263c30;--payment-stats-border:#e1eae4}
+.statistics-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(285px,340px);gap:18px;align-items:start}
+.statistics-section-title{font:800 13px Manrope,sans-serif;margin:0 0 9px;color:var(--ink)}
+.statistics-dialog .statistics-columns .driver-stat-list{grid-template-columns:1fr}
+.driver-stat-section{min-width:0}
+.payment-stats-section{min-width:0;padding:12px;border:1px solid var(--payment-stats-border);border-radius:10px;background:var(--payment-stats-bg)}
+.payment-stats-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.payment-stats-head .statistics-section-title{margin-bottom:0}
+.payment-stats-total{text-align:right;display:grid;gap:3px;min-width:0}
+.payment-stats-total span{font-size:10px;color:var(--payment-stats-muted)}
+.payment-stats-total strong{font:800 15px Manrope,sans-serif;color:var(--payment-stats-ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.payment-stats-chart{width:98px;height:98px;border-radius:50%;background:var(--payment-stats-track);display:grid;place-items:center;margin:8px auto 12px}
+.payment-stats-chart-center{width:69px;height:69px;border-radius:50%;background:var(--payment-stats-bg);display:flex;flex-direction:column;justify-content:center;align-items:center;color:var(--payment-stats-ink)}
+.payment-stats-chart-center strong{font:800 17px Manrope,sans-serif;line-height:1.1}
+.payment-stats-chart-center span{font-size:9px;color:var(--payment-stats-muted);margin-top:3px}
+.payment-stats-list{display:grid;gap:9px}
+.payment-stat-row{display:grid;gap:5px}
+.payment-stat-line{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(44px,auto);align-items:center;gap:7px;font-size:11px;font-variant-numeric:tabular-nums;color:var(--payment-stats-ink)}
+.payment-stat-name{display:flex;gap:6px;align-items:center;font-weight:700;min-width:0}
+.payment-stat-name i{display:block;flex:0 0 8px;width:8px;height:8px;border-radius:50%}
+.payment-stat-value{color:var(--payment-stats-muted);text-align:right}
+.payment-stat-line strong{text-align:right;white-space:nowrap;font-weight:800}
+.payment-stat-track{height:5px;background:var(--payment-stats-track);border-radius:5px;overflow:hidden}
+.payment-stat-track span{display:block;height:100%;border-radius:inherit}
+html[data-theme="dark"] .statistics-dialog{--payment-stats-track:#34424d;--payment-stats-bg:#202e38;--payment-stats-muted:#b1bec5;--payment-stats-ink:#eef3f6;--payment-stats-border:#364650}
+@media(min-width:720px){.modal.statistics-dialog{width:min(1040px,calc(100vw - 28px))}}
+@media(min-width:1000px){.modal.statistics-dialog:has(.driver-stat-row:nth-child(7)){width:min(1150px,calc(100vw - 28px))}.statistics-dialog .statistics-columns .driver-stat-list:has(.driver-stat-row:nth-child(7)){grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}}
+@media(max-width:719px){.statistics-dialog .statistics-columns{grid-template-columns:1fr;gap:14px}.statistics-dialog .statistics-columns .driver-stat-list{grid-template-columns:1fr}.payment-stats-section{padding:12px}.payment-stats-head{flex-wrap:wrap}.payment-stats-total{text-align:left}}
+#deliveryReportContent .report-payment-statistics{margin-top:18px;break-inside:avoid-page;page-break-inside:avoid}
+#deliveryReportContent .report-payment-statistics h2{font:800 16px Manrope,sans-serif;margin:0 0 4px}
+#deliveryReportContent .report-payment-statistics>p:not(.report-statistics-note){font-size:12px;margin:0}
+#deliveryReportContent .report-payment-table{margin:8px 0 4px;table-layout:auto}
+#deliveryReportContent .report-payment-table th,#deliveryReportContent .report-payment-table td{padding:6px 4px;text-align:center;font-size:11px;overflow-wrap:anywhere}
+#deliveryReportContent .report-payment-table th:first-child{text-align:left}
+#deliveryReportContent .report-payment-statistics .report-statistics-note{margin-top:5px}
+@media print{#deliveryReportContent .report-payment-statistics{margin-top:12px;color:#17231f!important}#deliveryReportContent .report-payment-table th,#deliveryReportContent .report-payment-table td{padding:5px 3px;font-size:9pt;color:#17231f!important}}
