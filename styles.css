@@ -907,3 +907,13 @@ html[data-theme="dark"] .route-driver-status p{color:var(--muted)}
 @media(min-width:1080px){.modal.statistics-dialog,.modal.statistics-dialog:has(.driver-stat-row:nth-child(7)){width:min(1250px,calc(100vw - 28px))}.statistics-dialog .statistics-columns{grid-template-columns:minmax(0,1.25fr) minmax(270px,1fr) minmax(245px,.87fr);gap:14px}.statistics-dialog .statistics-columns .driver-stat-list:has(.driver-stat-row:nth-child(7)){grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:720px) and (max-width:1079px){.distance-stats-section{grid-column:1/-1}.distance-stats-bands{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}
 @media(max-width:520px){.statistics-dialog .statistics-overview{display:grid;grid-template-columns:1fr 1fr;gap:8px}.statistics-dialog .statistics-overview p{grid-column:1/-1}}
+
+/* Indicadores de rota lado a lado sem ampliar a altura das seis linhas. */
+@media(min-width:1080px){
+  .statistics-dialog .driver-stat-list:not(:has(.driver-stat-row:nth-child(7))) .driver-stat-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 10px}
+  .statistics-dialog .driver-stat-list:not(:has(.driver-stat-row:nth-child(7))) .driver-stat-average{grid-column:auto;font-size:10px;gap:4px}
+  .statistics-dialog .driver-stat-list:not(:has(.driver-stat-row:nth-child(7))) .driver-stat-average span{min-width:0}
+  .statistics-dialog .driver-stat-list:not(:has(.driver-stat-row:nth-child(7))) .driver-stat-distance{border-left:1px solid var(--payment-stats-border);padding-left:10px}
+}
+.statistics-dialog .statistics-overview strong#driverStatsAverage{font-size:19px;white-space:nowrap}
+@media(max-width:520px){.statistics-dialog .statistics-overview{grid-template-columns:1fr 1fr}.statistics-dialog .statistics-overview .statistics-distance-overview{grid-column:1/-1}}
