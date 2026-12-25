@@ -184,10 +184,15 @@ function deliveryMapPoint(delivery){
 function refreshAddressPointBadge(row,delivery){
   const marker=row?.querySelector('.address-location-status');
   if(!marker)return;
-  const valid=!!deliveryMapPoint(delivery);
-  marker.hidden=!valid;
-  row.querySelector('.address-wrap')?.classList.toggle('location-confirmed',valid);
-  if(valid){marker.title='Localização validada no mapa; entra nas estatísticas de distância.';marker.setAttribute('aria-label',marker.title)}
+  const hasAddress=!!String(delivery.address||'').trim(),valid=hasAddress&&!!deliveryMapPoint(delivery);
+  marker.hidden=!hasAddress;
+  marker.dataset.status=valid?'valid':hasAddress?'unverified':'empty';
+  marker.textContent=valid?'✓':'!';
+  const wrap=row.querySelector('.address-wrap');
+  wrap?.classList.toggle('location-confirmed',valid);
+  wrap?.classList.toggle('location-unconfirmed',hasAddress&&!valid);
+  marker.title=valid?'Localização validada no mapa; entra nas estatísticas de distância.':hasAddress?'Localização não validada no mapa; fora das estatísticas de distância.':'';
+  if(hasAddress)marker.setAttribute('aria-label',marker.title);else marker.removeAttribute('aria-label');
 }
 function normalizedDistanceConfig(config){
   if(!config || typeof config!=='object')return null;

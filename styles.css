@@ -921,7 +921,7 @@ html[data-theme="dark"] .route-driver-status p{color:var(--muted)}
 /* Confirmação visual: somente localização de mapa guardada e compatível com o endereço. */
 .address-wrap .address-location-status{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:16px;height:16px;border-radius:50%;background:#168546;color:white;font-weight:800;font-size:11px;line-height:1;z-index:1;pointer-events:none}
 .address-wrap .address-location-status[hidden]{display:none}
-.address-wrap.location-confirmed .address-input{padding-right:25px!important}
+.address-wrap.location-confirmed .address-input,.address-wrap.location-unconfirmed .address-input{padding-right:25px!important}
 html[data-theme="dark"] .address-wrap .address-location-status{background:#a6dfb6;color:#1d3525}
 .distance-recovery-button{width:100%;justify-content:center;font-size:11px;margin-top:8px;padding:7px 8px;white-space:normal}
 .distance-recovery-button[hidden],#distanceRecoveryStatus[hidden]{display:none}
@@ -931,3 +931,7 @@ html[data-theme="dark"] .address-wrap .address-location-status{background:#a6dfb
 .driver-stat-main .driver-stat-name-text{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:inherit;color:inherit}
 .driver-stat-main .driver-stat-medal{flex:0 0 auto;font-size:12px;line-height:1.15;cursor:help}
 html[data-theme="dark"] .statistics-dialog .driver-stat-main .driver-stat-name-text{color:inherit!important}
+
+/* Endereço preenchido sem localização validada: círculo amarelo, sem afetar a edição. */
+.address-wrap .address-location-status[data-status="unverified"]{background:#f2c23d;color:#4b3500}
+html[data-theme="dark"] .address-wrap .address-location-status[data-status="unverified"]{background:#ffd15a;color:#392900}
