@@ -873,3 +873,10 @@ html[data-theme="dark"] .statistics-dialog{--payment-stats-track:#34424d;--payme
 #deliveryReportContent .report-payment-table th:first-child{text-align:left}
 #deliveryReportContent .report-payment-statistics .report-statistics-note{margin-top:5px}
 @media print{#deliveryReportContent .report-payment-statistics{margin-top:12px;color:#17231f!important}#deliveryReportContent .report-payment-table th,#deliveryReportContent .report-payment-table td{padding:5px 3px;font-size:9pt;color:#17231f!important}}
+
+/* Painel flutuante de entregas em rota: respeita a paleta do tema escuro. */
+html[data-theme="dark"] .route-driver-status{background:var(--white);border-color:#3a4a55;color:var(--ink);box-shadow:0 14px 36px #0007}
+html[data-theme="dark"] .route-driver-status>strong,html[data-theme="dark"] .route-driver-status li b{color:#a6dfb6}
+html[data-theme="dark"] .route-driver-status li{border-top-color:var(--line)}
+html[data-theme="dark"] .route-driver-status li span{color:#eef3f6}
+html[data-theme="dark"] .route-driver-status p{color:var(--muted)}
