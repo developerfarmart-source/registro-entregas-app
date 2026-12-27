@@ -863,7 +863,7 @@ html[data-theme="dark"] .table-wrap .payment-line .change-info.change-error { co
 .payment-stat-track span{display:block;height:100%;border-radius:inherit}
 html[data-theme="dark"] .statistics-dialog{--payment-stats-track:#34424d;--payment-stats-bg:#202e38;--payment-stats-muted:#b1bec5;--payment-stats-ink:#eef3f6;--payment-stats-border:#364650}
 @media(min-width:720px){.modal.statistics-dialog{width:min(1040px,calc(100vw - 28px))}}
-@media(min-width:1000px){.modal.statistics-dialog:has(.driver-stat-row:nth-child(7)){width:min(1150px,calc(100vw - 28px))}.statistics-dialog .statistics-columns .driver-stat-list:has(.driver-stat-row:nth-child(7)){grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}}
+@media(min-width:1000px){.modal.statistics-dialog:has(.driver-stat-row:nth-child(7)){width:min(1150px,calc(100vw - 28px))}.statistics-dialog .statistics-columns .driver-stat-list:has(.driver-stat-row:nth-child(7)){grid-template-columns:minmax(0,1fr);gap:6px}}
 @media(max-width:719px){.statistics-dialog .statistics-columns{grid-template-columns:1fr;gap:14px}.statistics-dialog .statistics-columns .driver-stat-list{grid-template-columns:1fr}.payment-stats-section{padding:12px}.payment-stats-head{flex-wrap:wrap}.payment-stats-total{text-align:left}}
 #deliveryReportContent .report-payment-statistics{margin-top:18px;break-inside:avoid-page;page-break-inside:avoid}
 #deliveryReportContent .report-payment-statistics h2{font:800 16px Manrope,sans-serif;margin:0 0 4px}
@@ -904,16 +904,16 @@ html[data-theme="dark"] .route-driver-status p{color:var(--muted)}
 .distance-coverage strong{font-size:13px;color:var(--payment-stats-ink);font-variant-numeric:tabular-nums}
 .driver-stat-distance small{font-size:9px;color:inherit;white-space:nowrap}
 .statistics-dialog .statistics-overview .statistics-distance-overview{min-width:0}
-@media(min-width:1080px){.modal.statistics-dialog,.modal.statistics-dialog:has(.driver-stat-row:nth-child(7)){width:min(1250px,calc(100vw - 28px))}.statistics-dialog .statistics-columns{grid-template-columns:minmax(0,1.25fr) minmax(270px,1fr) minmax(245px,.87fr);gap:14px}.statistics-dialog .statistics-columns .driver-stat-list:has(.driver-stat-row:nth-child(7)){grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1080px){.modal.statistics-dialog,.modal.statistics-dialog:has(.driver-stat-row:nth-child(7)){width:min(1250px,calc(100vw - 28px))}.statistics-dialog .statistics-columns{grid-template-columns:minmax(0,1.25fr) minmax(270px,1fr) minmax(245px,.87fr);gap:14px}.statistics-dialog .statistics-columns .driver-stat-list:has(.driver-stat-row:nth-child(7)){grid-template-columns:minmax(0,1fr)}}
 @media(min-width:720px) and (max-width:1079px){.distance-stats-section{grid-column:1/-1}.distance-stats-bands{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}
 @media(max-width:520px){.statistics-dialog .statistics-overview{display:grid;grid-template-columns:1fr 1fr;gap:8px}.statistics-dialog .statistics-overview p{grid-column:1/-1}}
 
-/* Indicadores de rota lado a lado sem ampliar a altura das seis linhas. */
+/* Indicadores de rota lado a lado em cada cartão, mantendo os entregadores em uma única coluna. */
 @media(min-width:1080px){
-  .statistics-dialog .driver-stat-list:not(:has(.driver-stat-row:nth-child(7))) .driver-stat-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 10px}
-  .statistics-dialog .driver-stat-list:not(:has(.driver-stat-row:nth-child(7))) .driver-stat-average{grid-column:auto;font-size:10px;gap:4px}
-  .statistics-dialog .driver-stat-list:not(:has(.driver-stat-row:nth-child(7))) .driver-stat-average span{min-width:0}
-  .statistics-dialog .driver-stat-list:not(:has(.driver-stat-row:nth-child(7))) .driver-stat-distance{border-left:1px solid var(--payment-stats-border);padding-left:10px}
+  .statistics-dialog .driver-stat-list .driver-stat-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 10px}
+  .statistics-dialog .driver-stat-list .driver-stat-average{grid-column:auto;font-size:10px;gap:4px}
+  .statistics-dialog .driver-stat-list .driver-stat-average span{min-width:0}
+  .statistics-dialog .driver-stat-list .driver-stat-distance{border-left:1px solid var(--payment-stats-border);padding-left:10px}
 }
 .statistics-dialog .statistics-overview strong#driverStatsAverage{font-size:19px;white-space:nowrap}
 @media(max-width:520px){.statistics-dialog .statistics-overview{grid-template-columns:1fr 1fr}.statistics-dialog .statistics-overview .statistics-distance-overview{grid-column:1/-1}}
@@ -948,3 +948,4 @@ html[data-theme="dark"] .address-status-tooltip{background:#24323b;border-color:
 html[data-theme="dark"] .address-status-tooltip small{color:#c1cdd3}
 html[data-theme="dark"] .address-status-tooltip[data-status="valid"] strong{color:#a6dfb6}
 html[data-theme="dark"] .address-status-tooltip[data-status="unverified"] strong{color:#ffd15a}
+
