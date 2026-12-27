@@ -949,3 +949,12 @@ html[data-theme="dark"] .address-status-tooltip small{color:#c1cdd3}
 html[data-theme="dark"] .address-status-tooltip[data-status="valid"] strong{color:#a6dfb6}
 html[data-theme="dark"] .address-status-tooltip[data-status="unverified"] strong{color:#ffd15a}
 
+
+
+/* Movimento da classificação: triângulos compactos ao lado do nome e da medalha. */
+.driver-stat-main .driver-stat-movement{display:inline-grid;place-items:center;flex:0 0 14px;width:14px;height:15px;cursor:help}
+.driver-stat-main .driver-stat-movement::before{content:"";width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent}
+.driver-stat-main .driver-stat-movement.rank-up::before{border-bottom:8px solid #15833b}
+.driver-stat-main .driver-stat-movement.rank-down::before{border-top:8px solid #c62e3a}
+html[data-theme="dark"] .driver-stat-main .driver-stat-movement.rank-up::before{border-bottom-color:#49d77d}
+html[data-theme="dark"] .driver-stat-main .driver-stat-movement.rank-down::before{border-top-color:#ff646c}

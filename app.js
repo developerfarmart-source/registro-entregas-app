@@ -487,15 +487,52 @@ function driverPerformanceRanking(groups,period,config){
   });
   return medals;
 }
-function driverPerformanceName(row,medal){
-  const name=escapeHtml(row.name);
-  if(!medal?.emoji)return '<strong class="driver-stat-name"><span class="driver-stat-name-text">'+name+'</span></strong>';
+// Posição exibida na lista, isolada por cidade e intervalo de referência.
+const DRIVER_RANK_HISTORY_KEY='entrega-ranking-movement-v1';
+let driverRankHistoryFallback=[],driverRankStorageUnavailable=false;
+function driverRankingMovement(rows,city,period,range){
+  const key=JSON.stringify([city,period,range.start.getTime(),range.end.getTime()]);
+  const order=rows.map(row=>String(row.id));
+  let history=driverRankHistoryFallback;
+  if(!driverRankStorageUnavailable)try{
+    const raw=localStorage.getItem(DRIVER_RANK_HISTORY_KEY);
+    if(raw!==null){
+      const saved=JSON.parse(raw);
+      if(Array.isArray(saved))history=saved;
+    }
+  }catch{}
+  const previous=history.find(entry=>entry?.key===key&&Array.isArray(entry.order));
+  if(previous&&previous.order.length===order.length&&previous.order.every((id,i)=>id===order[i])){
+    // Atualizações sem alteração da ordem não apagam o último movimento.
+    return new Map((Array.isArray(previous.movements)?previous.movements:[])
+      .filter(m=>m&&typeof m.id==='string'&&Number.isInteger(m.from)&&Number.isInteger(m.to)&&m.from>0&&m.to>0&&m.from!==m.to)
+      .map(m=>[m.id,m]));
+  }
+  const oldRanks=new Map((previous?.order||[]).map((id,i)=>[id,i+1]));
+  const movements=order.flatMap((id,i)=>{
+    const from=oldRanks.get(id),to=i+1;
+    return from&&from!==to?[{id,from,to}]:[];
+  });
+  const entry={key,order,movements};
+  driverRankHistoryFallback=[entry,...history.filter(item=>item?.key!==key)].slice(0,100);
+  if(!driverRankStorageUnavailable)try{localStorage.setItem(DRIVER_RANK_HISTORY_KEY,JSON.stringify(driverRankHistoryFallback))}catch{driverRankStorageUnavailable=true}
+  return new Map(movements.map(m=>[m.id,m]));
+}
+function driverMovementMarker(movement){
+  if(!movement||movement.from===movement.to)return '';
+  const up=movement.from>movement.to;
+  const title=(up?'Subiu':'Desceu')+' de '+movement.from+'º para '+movement.to+'º lugar na classificação deste período.';
+  return '<span class="driver-stat-movement '+(up?'rank-up':'rank-down')+'" role="img" aria-label="'+escapeHtml(title)+'" title="'+escapeHtml(title)+'"></span>';
+}
+function driverPerformanceName(row,medal,movement){
+  const name=escapeHtml(row.name),marker=driverMovementMarker(movement);
+  if(!medal?.emoji)return '<strong class="driver-stat-name"><span class="driver-stat-name-text">'+name+'</span>'+marker+'</strong>';
   const score=medal.score.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
   const title=medal.rank+'º lugar · '+score+'/100'+(medal.provisional?' · Ranking provisório':'')+' · '+medal.valid+'/'+medal.count+' entregas com tempo e localização válidos. Pesos: entregas 40%, tempo comparado à faixa de distância 35%, distância média 25%. Não considera horas trabalhadas.';
-  return '<strong class="driver-stat-name"><span class="driver-stat-name-text">'+name+'</span><span class="driver-stat-medal" role="img" aria-label="'+escapeHtml(title)+'" title="'+escapeHtml(title)+'">'+medal.emoji+'</span></strong>';
+  return '<strong class="driver-stat-name"><span class="driver-stat-name-text">'+name+'</span><span class="driver-stat-medal" role="img" aria-label="'+escapeHtml(title)+'" title="'+escapeHtml(title)+'">'+medal.emoji+'</span>'+marker+'</strong>';
 }
 
-function renderDriverStatistics(){const range=driverStatsRange();if(!range)return;const completed=state.deliveries.filter(delivery=>delivery.driverId&&delivery.departure&&delivery.arrival&&new Date(delivery.arrival)>=range.start&&new Date(delivery.arrival)<range.end);renderPaymentStatistics(completed);renderDistanceStatistics(completed);const groups=new Map(state.drivers.map(driver=>[driver.id,[]]));completed.forEach(delivery=>{groups.get(delivery.driverId)?.push(delivery)});const ranking=driverPerformanceRanking(groups,driverStatsPeriod,state.distanceConfig);const heading=$('#driverStatsHeading');heading.title='Ordem por desempenho; sem amostra suficiente, por quantidade de entregas. Medalhas por desempenho (40% entregas, 35% tempo ajustado à distância, 25% distância). Mínimo de 3 entregas válidas no dia, 5 na semana, 10 no mês; pelo menos dois entregadores elegíveis.';const rows=state.drivers.map(driver=>({id:driver.id,name:driver.name,count:groups.get(driver.id).length,average:averageRouteDuration(groups.get(driver.id)),distance:distanceStatistics(groups.get(driver.id))})).sort((a,b)=>(ranking.get(a.id)?.rank??Infinity)-(ranking.get(b.id)?.rank??Infinity)||b.count-a.count||a.name.localeCompare(b.name,'pt-BR',{sensitivity:'base'}));const total=completed.length;const share=count=>total?count/total*100:0;const percentage=count=>share(count).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';$('#driverStatsTotal').textContent=String(completed.length);$('#driverStatsAverage').textContent=averageRouteDuration(completed);$('#driverStatsRangeLabel').textContent=driverStatsRangeLabel(range);$('#driverStatsList').innerHTML=rows.length?rows.map(row=>'<div class="driver-stat-row"><div class="driver-stat-main">'+driverPerformanceName(row,ranking.get(row.id))+'<span>'+row.count+' '+(row.count===1?'entrega':'entregas')+' · '+percentage(row.count)+'</span></div><div class="driver-stat-track" aria-hidden="true"><span style="width:'+share(row.count)+'%"></span></div><div class="driver-stat-average"><span>Tempo médio em rota</span><strong>'+row.average+'</strong></div><div class="driver-stat-average driver-stat-distance"><span>Distância média <small>('+row.distance.valid+'/'+row.count+')</small></span><strong>'+formatKm(row.distance.average)+'</strong></div></div>').join(''):'<div class="driver-stat-empty">Nenhum entregador cadastrado nesta cidade.</div>'}
+function renderDriverStatistics(){const range=driverStatsRange();if(!range)return;const completed=state.deliveries.filter(delivery=>delivery.driverId&&delivery.departure&&delivery.arrival&&new Date(delivery.arrival)>=range.start&&new Date(delivery.arrival)<range.end);renderPaymentStatistics(completed);renderDistanceStatistics(completed);const groups=new Map(state.drivers.map(driver=>[driver.id,[]]));completed.forEach(delivery=>{groups.get(delivery.driverId)?.push(delivery)});const ranking=driverPerformanceRanking(groups,driverStatsPeriod,state.distanceConfig);const heading=$('#driverStatsHeading');heading.title='Ordem por desempenho; sem amostra suficiente, por quantidade de entregas. Medalhas por desempenho (40% entregas, 35% tempo ajustado à distância, 25% distância). Mínimo de 3 entregas válidas no dia, 5 na semana, 10 no mês; pelo menos dois entregadores elegíveis.';const rows=state.drivers.map(driver=>({id:driver.id,name:driver.name,count:groups.get(driver.id).length,average:averageRouteDuration(groups.get(driver.id)),distance:distanceStatistics(groups.get(driver.id))})).sort((a,b)=>(ranking.get(a.id)?.rank??Infinity)-(ranking.get(b.id)?.rank??Infinity)||b.count-a.count||a.name.localeCompare(b.name,'pt-BR',{sensitivity:'base'}));const movements=driverRankingMovement(rows,state.cityUser,driverStatsPeriod,range);const total=completed.length;const share=count=>total?count/total*100:0;const percentage=count=>share(count).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';$('#driverStatsTotal').textContent=String(completed.length);$('#driverStatsAverage').textContent=averageRouteDuration(completed);$('#driverStatsRangeLabel').textContent=driverStatsRangeLabel(range);$('#driverStatsList').innerHTML=rows.length?rows.map(row=>'<div class="driver-stat-row"><div class="driver-stat-main">'+driverPerformanceName(row,ranking.get(row.id),movements.get(String(row.id)))+'<span>'+row.count+' '+(row.count===1?'entrega':'entregas')+' · '+percentage(row.count)+'</span></div><div class="driver-stat-track" aria-hidden="true"><span style="width:'+share(row.count)+'%"></span></div><div class="driver-stat-average"><span>Tempo médio em rota</span><strong>'+row.average+'</strong></div><div class="driver-stat-average driver-stat-distance"><span>Distância média <small>('+row.distance.valid+'/'+row.count+')</small></span><strong>'+formatKm(row.distance.average)+'</strong></div></div>').join(''):'<div class="driver-stat-empty">Nenhum entregador cadastrado nesta cidade.</div>'}
 function setDriverStatsPeriod(period){driverStatsPeriod=period;const date=$('#driverStatsDate');date.type=period==='month'?'month':'date';date.value=period==='month'?todayKey().slice(0,7):todayKey();$$('.driver-stats-period').forEach(button=>{const selected=button.dataset.statsPeriod===period;button.classList.toggle('active',selected);button.setAttribute('aria-pressed',String(selected))});renderDriverStatistics()}
 function openDriverStatistics(){setDriverStatsPeriod('month');$('#driverStatsDialog').showModal()}
 function matchesStatFilter(d,key){const waiting=!d.departure,onRoute=!!d.departure&&!d.arrival,hasMethod=methods=>d.payments.some(p=>methods.includes(p.method));switch(key){case 'waiting':return waiting;case 'route':return onRoute;case 'cash-waiting':return waiting&&hasMethod(['Dinheiro']);case 'cash-route':return onRoute&&hasMethod(['Dinheiro']);case 'cardpix-waiting':return waiting&&hasMethod(['Cartão','Pix QR code']);case 'cardpix-route':return onRoute&&hasMethod(['Cartão','Pix QR code']);default:return true}}
@@ -1093,6 +1130,7 @@ $('#leaveWorkspace').onclick=async()=>{
 
 // Alternância de tema com preferência salva neste navegador.
 (()=>{const button=document.getElementById('themeToggle');if(!button)return;const root=document.documentElement;const key='entrega-theme';const render=dark=>{root.dataset.theme=dark?'dark':'light';button.setAttribute('aria-pressed',String(dark));button.setAttribute('aria-label',dark?'Ativar modo claro':'Ativar modo escuro');button.title=dark?'Ativar modo claro':'Ativar modo escuro';button.innerHTML='<span aria-hidden="true">'+(dark?'☀':'☾')+'</span>'};let dark=false;try{dark=localStorage.getItem(key)==='dark'}catch{}render(dark);button.addEventListener('click',()=>{dark=root.dataset.theme!=='dark';render(dark);try{localStorage.setItem(key,dark?'dark':'light')}catch{}})})();
+
 
 
 
