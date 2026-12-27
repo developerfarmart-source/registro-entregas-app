@@ -1,7 +1,42 @@
-// Alerta local de possível chegada esquecida; usa os mesmos dados sincronizados do app.
+// Lembretes locais de saídas e possíveis chegadas esquecidas.
 (() => {
   'use strict';
-  const GROUP_MS = 60_000, GRACE_MS = 30_000, SNOOZE_MS = 120_000;
+  const GROUP_MS = 60_000, GRACE_MS = 30_000, DEPARTURE_MS = 60_000, SNOOZE_MS = 120_000;
+  const ASSIGNMENT_PREFIX = 'entrega-driver-assigned-v1:';
+  const assignmentMemory = new Map();
+  const assignmentKey = cityUser => ASSIGNMENT_PREFIX + cityUser;
+
+  function readAssignments(cityUser) {
+    if (assignmentMemory.has(cityUser)) return assignmentMemory.get(cityUser);
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(assignmentKey(cityUser)) || '{}'); } catch {}
+    const assignments = new Map(Object.entries(saved && typeof saved === 'object' ? saved : {}));
+    assignmentMemory.set(cityUser, assignments);
+    return assignments;
+  }
+
+  function rememberAssignment({cityUser,id,driverId,assignedAt}) {
+    if (!cityUser || !id || !Number.isFinite(assignedAt)) return;
+    const assignments = readAssignments(cityUser);
+    if (driverId) assignments.set(id,{driverId,assignedAt});
+    else assignments.delete(id);
+    // A retenção acompanha a dos registros de entrega (90 dias).
+    for (const [key,value] of assignments) {
+      if (!Number.isFinite(value?.assignedAt) || assignedAt - value.assignedAt > 90*864e5) assignments.delete(key);
+    }
+    try { localStorage.setItem(assignmentKey(cityUser), JSON.stringify(Object.fromEntries(assignments))); } catch {}
+  }
+
+  function pendingDepartures(deliveries, assignments) {
+    const pending = [];
+    for (const d of deliveries) {
+      const assigned = assignments.get(d.id);
+      if (!d.driverId || d.departure || d.arrival || assigned?.driverId !== d.driverId ||
+          !Number.isFinite(assigned.assignedAt)) continue;
+      pending.push({d,assignedAt:assigned.assignedAt});
+    }
+    return pending.sort((a,b) => a.assignedAt - b.assignedAt);
+  }
 
   function partialRoutes(deliveries) {
     const drivers = new Map();
@@ -61,8 +96,10 @@
     #routeReminderPanel .route-review-button{font-size:11px;flex-shrink:0;max-width:46%;white-space:normal}
     #routeReminderPanel .route-reminder-actions{padding:0 17px 15px;display:flex;justify-content:flex-end}
     #routeReminderPanel .route-snooze{background:transparent;border:1px solid #b5bdb6;color:inherit}
-    tr.route-arrival-pending td:first-child{box-shadow:inset 4px 0 #e6b12d}
-    tr.route-arrival-pending .time-action.arrival{outline:2px solid #e6b12d!important;outline-offset:2px}
+    #routeReminderPanel .route-reminder-category{font-weight:800;font-size:13px;color:inherit;margin:2px 0 0}
+    #routeReminderPanel .route-reminder-item small{display:block;margin-top:3px}
+    tr.route-departure-pending td:first-child,tr.route-arrival-pending td:first-child{box-shadow:inset 4px 0 #e6b12d}
+    tr.route-departure-pending .time-action.departure,tr.route-arrival-pending .time-action.arrival{outline:2px solid #e6b12d!important;outline-offset:2px}
     html[data-theme="dark"] #routeReminderBanner,html[data-theme="dark"] #routeReminderPanel .route-reminder-head{background:#483916;color:#ffe3a0;border-color:#a57c27}
     html[data-theme="dark"] #routeReminderPanel{background:#202e38;color:#eef3f6;border-color:#a57c27}
     html[data-theme="dark"] #routeReminderPanel .route-reminder-meta{color:#b1bec5}
@@ -89,12 +126,15 @@
     '<div id="routeReminderGroups"></div><p class="route-reminder-meta" id="routeReminderNote">A chegada é registrada somente ao clicar, com o horário atual.</p></div>' +
     '<div class="route-reminder-actions"><button type="button" class="route-snooze">Lembrar em 2 minutos</button></div>';
   workspace.append(panel);
+  const title = panel.querySelector('#routeReminderTitle');
+  const message = panel.querySelector('#routeReminderMessage');
+  const note = panel.querySelector('#routeReminderNote');
   const list = panel.querySelector('#routeReminderGroups');
   const bannerButton = banner.querySelector('button');
   const dismissButton = panel.querySelector('.route-snooze');
   const bannerSummary = banner.querySelector('span');
 
-  let city = '', dirty = true, groups = [], signature = '', snoozeUntil = 0, queued = false;
+  let city = '', dirty = true, groups = [], departures = [], signature = '', snoozeUntil = 0, queued = false, alertKeys = new Set();
   const markDirty = () => {
     dirty = true;
     if (!queued) {
@@ -122,8 +162,69 @@
     markDirty();
   }
 
-  function renderGroups(eligible) {
+  async function registerPendingDeparture(id,expectedCity,expectedDriver,expectedTime) {
+    if (workspace.hidden || state.cityUser !== expectedCity) return;
+    const d = state.deliveries.find(item => item.id === id);
+    const stored = loadState(expectedCity).deliveries.find(item => item.id === id);
+    const assignment = readAssignments(expectedCity).get(id);
+    if (!d || d.departure || d.arrival || d.driverId !== expectedDriver ||
+        !stored || stored.departure || stored.arrival || stored.driverId !== expectedDriver ||
+        assignment?.driverId !== expectedDriver || assignment?.assignedAt !== expectedTime) {
+      tabRefreshPending = true;
+      refreshFromAnotherTab();
+      markDirty();
+      return;
+    }
+    const row = Array.from(rows.children).find(el => el.dataset.id === id);
+    // A mesma validação de endereço e pagamentos usada pelo botão da tabela.
+    await registerDeliveryDeparture(d,row);
+    markDirty();
+  }
+
+  function renderGroups(eligible,waiting) {
     const fragment = document.createDocumentFragment();
+    const category = text => {
+      const heading = document.createElement('div');
+      heading.className = 'route-reminder-category';
+      heading.textContent = text;
+      fragment.append(heading);
+    };
+    if (waiting.length) {
+      if (eligible.length) category('Saídas pendentes');
+      const byDriver = new Map();
+      for (const entry of waiting) {
+        const id = entry.d.driverId;
+        if (!byDriver.has(id)) byDriver.set(id,[]);
+        byDriver.get(id).push(entry);
+      }
+      for (const [driverId,entries] of byDriver) {
+        const card = document.createElement('div');
+        card.className = 'route-reminder-group';
+        const name = document.createElement('strong');
+        name.textContent = driverLabel(driverId) || 'Entregador não identificado';
+        card.append(name);
+        for (const {d,assignedAt} of entries) {
+          const line = document.createElement('div');
+          line.className = 'route-reminder-item';
+          const address = document.createElement('span');
+          address.textContent = d.address || 'Endereço não informado';
+          const meta = document.createElement('small');
+          meta.className = 'route-reminder-meta';
+          meta.textContent = 'Atribuída em '+localDate(assignedAt)+' às '+localTime(assignedAt);
+          address.append(meta);
+          const action = document.createElement('button');
+          action.type = 'button';
+          action.className = 'route-review-button';
+          action.textContent = 'Registrar saída';
+          const expectedCity = state.cityUser;
+          action.onclick = () => registerPendingDeparture(d.id,expectedCity,driverId,assignedAt);
+          line.append(address,action);
+          card.append(line);
+        }
+        fragment.append(card);
+      }
+    }
+    if (eligible.length && waiting.length) category('Possíveis chegadas esquecidas');
     for (const g of eligible) {
       const card = document.createElement('div');
       card.className = 'route-reminder-group';
@@ -157,39 +258,62 @@
   function refresh() {
     if (workspace.hidden) {
       banner.hidden = panel.hidden = true;
-      city = ''; dirty = true; signature = ''; snoozeUntil = 0;
+      city = ''; dirty = true; signature = ''; snoozeUntil = 0; alertKeys = new Set();
       bannerButton.setAttribute('aria-expanded','false');
       return;
     }
     if (city !== state.cityUser) {
-      city = state.cityUser; dirty = true; signature = ''; snoozeUntil = 0;
+      city = state.cityUser; dirty = true; signature = ''; snoozeUntil = 0; alertKeys = new Set();
     }
     const wasDirty = dirty;
     if (dirty) {
       groups = partialRoutes(state.deliveries);
+      departures = pendingDepartures(state.deliveries,readAssignments(city));
       dirty = false;
     }
     const now = Date.now(), eligible = groups.filter(g => now - g.latestArrival >= GRACE_MS);
-    const nextSignature = JSON.stringify(eligible.map(g => [g.driverId,g.departure,g.done,g.latestArrival,g.pending.map(d => d.id)]));
+    const waiting = departures.filter(({d,assignedAt}) => d.driverId && !d.departure && !d.arrival && now - assignedAt >= DEPARTURE_MS);
+    const nextSignature = JSON.stringify([
+      eligible.map(g => [g.driverId,g.departure,g.done,g.latestArrival,g.pending.map(d => [d.id,d.address])]),
+      waiting.map(({d,assignedAt}) => [d.id,d.driverId,d.address,assignedAt])
+    ]);
     const pending = new Set(eligible.flatMap(g => g.pending.map(d => d.id)));
+    const waitingIds = new Set(waiting.map(({d}) => d.id));
+    const nextKeys = new Set([...pending].map(id => 'arrival:'+id).concat(waiting.map(({d,assignedAt}) => 'departure:'+d.id+':'+assignedAt)));
+    // Um novo esquecimento abre o alerta mesmo que outra pendência tenha sido adiada.
+    if ([...nextKeys].some(key => !alertKeys.has(key))) snoozeUntil = 0;
+    alertKeys = nextKeys;
     if (wasDirty || nextSignature !== signature) {
       for (const row of rows.children) {
-        const flagged = pending.has(row.dataset.id);
+        const flagged = pending.has(row.dataset.id), waitingFlagged = waitingIds.has(row.dataset.id);
         row.classList.toggle('route-arrival-pending',flagged);
-        const button = row.querySelector('.time-action.arrival');
-        if (button) {
-          if (flagged) button.title = 'Possível chegada esquecida. Confira o retorno do entregador.';
-          else if (button.title === 'Possível chegada esquecida. Confira o retorno do entregador.') button.removeAttribute('title');
+        row.classList.toggle('route-departure-pending',waitingFlagged);
+        for (const [selector,active,tooltip] of [
+          ['.time-action.arrival',flagged,'Possível chegada esquecida. Confira o retorno do entregador.'],
+          ['.time-action.departure',waitingFlagged,'Possível saída esquecida. Confira se o entregador saiu.']
+        ]) {
+          const button = row.querySelector(selector);
+          if (button) {
+            if (active) button.title = tooltip;
+            else if (button.title === tooltip) button.removeAttribute('title');
+          }
         }
       }
       if (nextSignature !== signature) {
         signature = nextSignature;
-        renderGroups(eligible);
-        bannerSummary.textContent = pending.size ? '⚠ ' + pending.size +
-          (pending.size === 1 ? ' possível chegada esquecida' : ' possíveis chegadas esquecidas') : '';
+        renderGroups(eligible,waiting);
+        const parts = [];
+        if (waiting.length) parts.push(waiting.length+(waiting.length===1?' possível saída esquecida':' possíveis saídas esquecidas'));
+        if (pending.size) parts.push(pending.size+(pending.size===1?' possível chegada esquecida':' possíveis chegadas esquecidas'));
+        bannerSummary.textContent = parts.length ? '⚠ '+parts.join(' · ') : '';
+        title.textContent = '⚠ Atenção! '+(waiting.length ? (pending.size?'Registros pendentes':'Saídas pendentes'):'Chegadas pendentes');
+        message.textContent = (waiting.length?'Entregas atribuídas há pelo menos 1 minuto continuam sem saída. Confirme se o entregador já saiu.':'')+
+          (waiting.length&&pending.size?' ':'')+
+          (pending.size?'Algumas entregas de uma mesma rota foram finalizadas, mas outras continuam em rota. Confirme se o entregador já retornou.':'');
+        note.textContent = 'O horário é registrado somente ao clicar, com o horário atual.';
       }
     }
-    const hasAlert = eligible.length > 0;
+    const hasAlert = eligible.length > 0 || waiting.length > 0;
     banner.hidden = !hasAlert;
     panel.hidden = !hasAlert || now < snoozeUntil || !!document.querySelector('dialog[open]');
     bannerButton.setAttribute('aria-expanded',String(!panel.hidden));
@@ -207,6 +331,16 @@
     refresh();
     if (!banner.hidden) bannerButton.focus({preventScroll:true});
   };
+  window.addEventListener('delivery-driver-assigned', event => {
+    rememberAssignment(event.detail || {});
+    markDirty();
+  });
+  window.addEventListener('storage', event => {
+    if (event.key?.startsWith(ASSIGNMENT_PREFIX)) {
+      assignmentMemory.delete(event.key.slice(ASSIGNMENT_PREFIX.length));
+      markDirty();
+    }
+  });
   window.addEventListener('delivery-cloud-update', markDirty);
   new MutationObserver(markDirty).observe(rows,{childList:true});
   new MutationObserver(markDirty).observe(workspace,{attributes:true,attributeFilter:['hidden']});
